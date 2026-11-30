@@ -13,7 +13,9 @@
 - **Two layouts**: `sbl top|left|toggle` (`layout.sh`) or right click on the Apple logo; state in
   the gitignored file `layout`. `display_watch.lua` runs `layout.sh auto` at load and on
   display changes: when the main display changed (gitignored `layout_main`), top for the
-  built-in, left for any other. The bar shows only on the main display; `layout.sh` sets
+  built-in, left for any other. 3 s after the last display change it runs
+  `display_check.sh`, which restarts sketchybar when its display count differs from AeroSpace's
+  (stale display data, see Known limits). The bar shows only on the main display; `layout.sh` sets
   AeroSpace's `gaps.outer.left`/`top` for it (bar thickness `bar_width`/`bar_height` in
   `settings.lua`).
   - Top: horizontal bar. Left: vertical bar (`settings.bar_width`, cells `settings.cell_width`;
@@ -103,8 +105,11 @@ Not loaded: `control.lua` (Control Center alias).
 - Lua code runs on sketchybar's event loop: a blocking `io.popen` / `os.execute` in a handler
   stalls the bar (a profiling run with `io.popen` ended in a crash). Use `sbar.exec`; the pre-commit
   hook flags added calls unless the line says `-- blocking: <reason>` (load-time setup).
-- After a display change the bar once kept stale bounds (left bar stretched over the screen edge);
-  `brew services restart sketchybar` fixed it.
+- After a wake or display change sketchybar can keep stale display data (left bar stretched over
+  the screen edge; once one display sized like the other one). A reload keeps it; a restart
+  (`brew services restart sketchybar`) fixes it. `display_check.sh` does that automatically when
+  the display count is wrong (at most once a minute, logged to `wake.log`); a wrong size with the
+  right count is not detected.
 - The top bar's right-side gaps (10 pt) come from per-item padding widths; re-measure when a
   background changes size.
 - Hardcoded: interface `en0`, localized menu aliases (`Control Centre,WiFi`, `...,Bluetooth`).
