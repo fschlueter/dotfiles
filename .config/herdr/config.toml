@@ -481,8 +481,8 @@ description = "open file from agent output"
 [[keys.command]]
 key = "prefix+shift+h"
 type = "plugin_action"
-command = "hhdebb.herdr-radar.fold"
-description = "show/hide sessions idle >12h in this workspace (radar fork, ~/software/herdr-radar)"
+command = "hhdebb.herdr-radar.fold-all"
+description = "show/hide sessions idle >12h in all workspaces (radar fork, ~/software/herdr-radar)"
 
 [[keys.command]]
 key = "cmd+r"
