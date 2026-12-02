@@ -23,9 +23,10 @@ palette = 3 = #ffe600
 # 4 blue (dark green here, so dirs fit the Matrix look):
 #   ls: directories; zsh-hl: globs (*, ?); git: nothing by default
 palette = 4 = #27b35a
-# 5 magenta (cyan-blue here, purple didn't fit Matrix):
+# 5 magenta (spring green here, purple didn't fit Matrix):
+#   herdr accent (active pane border, active tab background), window borders (bordersrc)
 #   ls: images (png, jpg), video, audio, sockets; zsh-hl: redirections (>, |)
-palette = 5 = #33ccff
+palette = 5 = #33ff99
 # 6 cyan:
 #   git: diff hunk headers (@@ ... @@), HEAD in `git log` decorations
 #   ls:  symlinks

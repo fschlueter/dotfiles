@@ -28,7 +28,7 @@ Code should work on macOS and Linux; gate OS-specific parts with `$OSTYPE`. Host
 
 **Selecting a theme: `theme`** (`.local/bin/theme`; without args it shows the current ones). Themes live in `.config/ghostty/themes/` (plus Ghostty's bundled ones). Two contexts:
 
-- **Terminal** (Ghostty outside herdr): `theme NAME` writes the gitignored include `~/.config/ghostty/theme.ghostty`, which overrides the default `theme = Matrix Contrast` in `config.ghostty`; reload Ghostty with Cmd+Shift+,. Matrix Contrast is a tweaked Matrix that repurposes slots so git diffs stay readable: 1 "red" = lime-yellow, 4 = dark green, 5 = cyan-blue, 8 (zsh-autosuggestions) = muted grey-green; default text is teal. The slot comments in the file say what uses each slot.
+- **Terminal** (Ghostty outside herdr): `theme NAME` writes the gitignored include `~/.config/ghostty/theme.ghostty`, which overrides the default `theme = Matrix Contrast` in `config.ghostty`; reload Ghostty with Cmd+Shift+,. Matrix Contrast is a tweaked Matrix that repurposes slots so git diffs stay readable: 1 "red" = lime-yellow, 4 = dark green, 5 = spring green (herdr accent), 8 (zsh-autosuggestions) = muted grey-green; default text is teal. The slot comments in the file say what uses each slot.
 - **Inside herdr**: `theme --herdr NAME|same` (alias `herdr-theme`; state `~/.config/ghostty/theme-herdr`, empty = `same` = the terminal theme). When it differs from the terminal theme, the `herdr` wrapper (`.env/tools/herdr`) sends its colors via OSC 4/10/11/12 just before attaching and resets them (OSC 104/110-112) on exit, so it applies on the next attach, from a shell that has the current wrapper.
 
 What follows the palette:
