@@ -54,7 +54,7 @@ palette = 15 = #e6ffe0
 
 # Default text (plain output, typed arguments), background and cursor
 background = #0f191c
-foreground = #4fb3a9
+foreground = #55c48c
 cursor-color = #11ff25
 cursor-text = #0f191c
 
