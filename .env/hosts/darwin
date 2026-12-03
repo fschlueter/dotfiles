@@ -19,6 +19,12 @@ alias ssh_greenland="/Users/felix/software/python/start-greenland-session.py"
 alias mount_linux="sudo ext4fuse /dev/disk4s1 Linux/ -o allow_other"
 export HOMEBREW_NO_ENV_HINTS=1
 
+# python3 = Homebrew's default Python instead of /usr/bin/python3 (3.9; read-only system volume).
+# A symlink, not an alias, so an activated env's python3 still wins. An if block: install.sh sources this with set -e.
+if [[ ! -e $HOME/.local/bin/python3 && -x /opt/homebrew/bin/python3 ]]; then
+    mkdir -p "$HOME/.local/bin" && ln -s /opt/homebrew/bin/python3 "$HOME/.local/bin/python3"
+fi
+
 # Extra PYTHONPATH modules (relative to $SOFTWARE), added to the default list in .env/env; uncomment as needed
 python_module_extra=(
 
