@@ -144,3 +144,10 @@ if ((agents)); then
         "$HOME/.agents/install-links" || echo "agents: install-links reported conflicts, see above" >&2
     fi
 fi
+
+# Run the shell-start auto-installs (.env/tools/*: fzf, zoxide, uv, atuin, nvim, yazi, ...) once now,
+# so they don't all happen in the first new shell. Skipped on a dry run (-n/--no/--simulate).
+if [[ " ${stow_args[*]-} " != *" -n "* && " ${stow_args[*]-} " != *" --no "* && " ${stow_args[*]-} " != *" --simulate "* ]]; then
+    zsh -ic true || echo "dotfiles: shell-start installs reported errors, see above" >&2
+fi
+echo "dotfiles: done; run 'exec zsh' to load the new config in this shell"
