@@ -17,3 +17,5 @@ offline() {
 python_module_extra=(
   "deepcr/src"
 )
+
+export PATH=$PATH:/scratch/fschlueter/ollama/bin
