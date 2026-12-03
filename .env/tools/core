@@ -8,6 +8,8 @@
 
 # Add a dir to a colon-separated path variable, skipping duplicates (bash + zsh).
 # path_append also skips entries that do not exist (-e, so zip/egg files in PYTHONPATH work too).
+# path_prepend moves an existing entry to the front: macOS's path_helper (/etc/zprofile) puts /usr/bin
+# ahead of entries already in PATH, e.g. /opt/homebrew/bin, which would otherwise stay behind it.
 # Usage: path_append VAR DIR / path_prepend VAR DIR
 function path_append() {
 	local cur
@@ -21,10 +23,11 @@ function path_append() {
 function path_prepend() {
 	local cur
 	eval "cur=\${$1-}"
-	case ":$cur:" in
-		*":$2:"*) ;;
-		*) export "$1=$2${cur:+:$cur}" ;;
-	esac
+	cur=":$cur:"
+	while [[ $cur == *":$2:"* ]]; do cur="${cur//":$2:"/:}"; done  # loop: adjacent duplicates
+	cur="${cur#:}"
+	cur="${cur%:}"
+	export "$1=$2${cur:+:$cur}"
 }
 
 # Base locations for user-installed tools; set before the installers below, which put tools there.
