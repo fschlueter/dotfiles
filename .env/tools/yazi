@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# File manager: `y` opens yazi and cd's into its last directory on exit.
+# File manager: `y` opens yazi (no cd into its last directory on exit; that wrapper is commented out below).
 # yazi and its plugins are installed on first use (macOS: Homebrew, Linux: static binaries into ~/.local/bin, no sudo).
 
 function dot_install_yazi() {
@@ -35,17 +35,29 @@ function _sync_yazi_plugins() {
 	ya pkg install && touch "$cfg/plugins"
 }
 
+# Disabled: wrapper that cd's into yazi's last directory on exit
+# function y() {
+# 	command -v yazi >/dev/null || dot_install_yazi || return
+# 	_sync_yazi_plugins
+# 	local tmp cwd
+# 	tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
+# 	dot_front_app_refresh
+# 	yazi "$@" --cwd-file="$tmp"
+# 	dot_front_app_refresh
+# 	IFS= read -r -d '' cwd < "$tmp"
+# 	rm -f -- "$tmp"
+# 	if [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
+# 		builtin cd -- "$cwd" || return
+# 	fi
+# }
+
+# Opens yazi; installs yazi and its plugins on first use
 function y() {
 	command -v yazi >/dev/null || dot_install_yazi || return
 	_sync_yazi_plugins
-	local tmp cwd
-	tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
 	dot_front_app_refresh
-	yazi "$@" --cwd-file="$tmp"
+	yazi "$@"
+	local ret=$?
 	dot_front_app_refresh
-	IFS= read -r -d '' cwd < "$tmp"
-	rm -f -- "$tmp"
-	if [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
-		builtin cd -- "$cwd" || return
-	fi
+	return $ret
 }

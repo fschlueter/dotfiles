@@ -21,7 +21,7 @@ An interactive shell runs, top to bottom. Every file shown is always sourced, ex
 │   │                         base PATH; installs fzf, zoxide, uv if missing
 │   ├── (shell)               LS_COLORS, fzf init + FZF_DEFAULT_COMMAND, zoxide (as cd), uv completion (bash)
 │   ├── .env/tools/omp        installs oh-my-posh if missing; CPU/GPU hook; oh-my-posh init
-│   ├── .env/tools/yazi       defines y() (installs yazi and its plugins on first call)
+│   ├── .env/tools/yazi       defines y() (installs yazi and its plugins on first call; no cd on exit)
 │   ├── .env/tools/nvim       EDITOR/VISUAL; defines nvim() (installs nvim and tree-sitter on first call)
 │   ├── (shell)               alias vim
 │   ├── .env/tools/eza        installs eza if missing; ls-style ls, ll, la, lt, ltree, lsize become eza
