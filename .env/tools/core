@@ -18,13 +18,15 @@ function path_append() {
 		*) export "$1=${cur:+$cur:}$2" ;;
 	esac
 }
+# path_prepend adds DIR unless it is already listed ahead of /usr/bin. Being listed is not enough: in nested
+# login shells macOS's path_helper moves the system dirs to the front.
 function path_prepend() {
-	local cur
-	eval "cur=\${$1-}"
-	case ":$cur:" in
-		*":$2:"*) ;;
-		*) export "$1=$2${cur:+:$cur}" ;;
-	esac
+	local list ahead
+	eval "list=\${$1-}"             # value of the variable named in $1 (e.g. PATH), empty if unset
+	ahead=":$list:"                # colons at both ends, so every entry looks like :dir:
+	ahead="${ahead%%:/usr/bin:*}:" # cut off /usr/bin and everything after it
+	# not ahead of /usr/bin: put it in front; ${list:+:$list} is ":" plus the old list, or nothing if that was empty
+	[[ $ahead == *":$2:"* ]] || export "$1=$2${list:+:$list}"
 }
 
 # Base locations for user-installed tools; set before the installers below, which put tools there.
