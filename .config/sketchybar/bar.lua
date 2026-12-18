@@ -9,9 +9,10 @@ local layout = require("helpers.layout")
 -- corner radius, so only the other three sides show their rounded corners,
 -- and its two ends keep `inset` from the screen edges. Full-width top bar
 -- (exactly where the macOS menu bar is): `margin = -radius`.
--- Left bar: floats, `inset` from the screen's left, top and bottom edges
--- (items are centred on the whole bar thickness, so an overhang would push
--- them off the visible centre).
+-- Left bar: floats, `inset` from the screen's left edge and below the
+-- unfolded macOS menu bar (items are centred on the whole bar thickness, so
+-- an overhang would push them off the visible centre). sketchybar shortens a
+-- vertical bar by y_offset at both ends, so the bottom gap is as large.
 -- margin: along the bar (top) / away from the edge (left); y_offset: down
 -- from the top edge (top) / along the bar (left).
 local radius = 6
@@ -31,6 +32,6 @@ layout.on(function(left)
   sbar.bar({
     position = left and "left" or "top",
     height = left and settings.bar_width or settings.bar_height + radius,
-    y_offset = left and inset or -radius,
+    y_offset = left and settings.menu_bar_height + inset or -radius,
   })
 end)

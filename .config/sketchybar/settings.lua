@@ -21,6 +21,9 @@ return {
 
   -- Top layout: bar thickness (macOS menu bar: 30 pt on the external displays)
   bar_height = 38,
+  -- Left layout: the bar starts this far below the screen's top edge, so the auto-hidden
+  -- macOS menu bar doesn't cover it when it unfolds (bar.lua)
+  menu_bar_height = 30,
   -- Left layout: cell backgrounds track the bar thickness with a 4 pt inset.
   bar_width = bar_width,
   cell_width = bar_width - 2 * cell_background_inset,

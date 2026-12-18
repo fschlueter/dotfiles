@@ -31,8 +31,9 @@
     fresh load in a layout (`echo top > layout`, `tools/reload.sh`) and a switch to it
     (`sketchybar --trigger layout_switch LAYOUT=top`) must dump the same.
 - `bar.lua`: the top bar overhangs the screen's top edge, so its rounded corners show on the other
-  three sides; the left bar floats 6 pt from the screen edges (items are centred on the whole bar,
-  so an overhang would push them off the visible centre).
+  three sides; the left bar floats 6 pt from the left screen edge and 6 pt below the unfolded macOS menu bar
+  (`settings.menu_bar_height`; sketchybar applies this offset at both ends, so the bottom gap
+  matches); items are centred on the whole bar, so an overhang would push them off the visible centre.
 - **Colors** follow the Ghostty theme selected with `theme` (see the repo's AGENTS.md):
   `colors.lua` maps roles (`fg`, `dim`, `accent`, alert levels, `blue`, `bg1`, `bg2`, `bar`,
   `popup`) to ANSI slots. Items use roles, never hex. `theme_watch.lua` reloads on theme changes.
