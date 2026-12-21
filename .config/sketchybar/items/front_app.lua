@@ -93,9 +93,15 @@ end
 front_app:subscribe("front_app_switched", function(env)
   current_app = env.INFO
   update()
+  require("items.menus").app_switched() -- (required after this file: items/init.lua)
 end)
 front_app:subscribe("front_window_changed", function()
   if current_app then update() end
+end)
+-- top: swaps the name with the app's menu row (also from the shell, by --trigger)
+sbar.add("event", "swap_menus_and_spaces")
+front_app:subscribe("swap_menus_and_spaces", function()
+  require("items.menus").toggle()
 end)
 
 front_app:subscribe("mouse.clicked", function(env)

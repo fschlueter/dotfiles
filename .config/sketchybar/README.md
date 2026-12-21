@@ -24,12 +24,14 @@
     backgrounds. Popups open to the right.
   - **Live switch, no reload**: `layout.sh` triggers `layout_switch`; `helpers/layout.lua`
     re-applies the layout defaults (`default.lua`) and the appliers each item file registers
-    with `layout.on(fn(left))`. Both layouts' items always exist; the other layout's (brackets,
-    padding items, menus) are hidden; the load and network graphs are one item per graph for both
-    layouts (`helpers/graph_style.lua`). An applier must set every
-    property it sets for one layout also for the other; check with `tools/item_diff.sh`: a
-    fresh load in a layout (`echo top > layout`, `tools/reload.sh`) and a switch to it
-    (`sketchybar --trigger layout_switch LAYOUT=top`) must dump the same.
+    with `layout.on(fn(left))`. Most items serve both layouts (the load and network graphs are
+    one item per graph, `helpers/graph_style.lua`); the top bar's brackets are added and removed
+    by the appliers (`layout.top_only`), not hidden (see Known limits, item count). An applier
+    must set every property it sets for one layout also for the other; check with
+    `tools/item_diff.sh`: a fresh load in a layout (`echo top > layout`, `tools/reload.sh`) and a
+    switch to it (`sketchybar --trigger layout_switch LAYOUT=top`) must dump the same, apart
+    from the order (items added after the load come last) and the `icon.width` / `label.width`
+    of texts without a fixed width (they follow the text).
 - `bar.lua`: the top bar overhangs the screen's top edge, so its rounded corners show on the other
   three sides; the left bar floats 6 pt from the left screen edge and 6 pt below the unfolded macOS menu bar
   (`settings.menu_bar_height`; sketchybar applies this offset at both ends, so the bottom gap
@@ -104,6 +106,15 @@ Not loaded: `control.lua` (Control Center alias).
 
 ## Known limits
 
+- **Item count**: sketchybar keeps one window per item, hidden items and popup rows included,
+  and destroys and recreates all of them on every wake and display change, several times per
+  wake (v2.24.1 `bar_manager_display_changed`, `bar_draw`). With 136 items one such rebuild took
+  1–2 s around wake, during which the bar does not answer. So items exist only while needed:
+  popup rows while the popup is open, the top bar's brackets in the top layout, the menu row
+  while shown. `sketchybar --query bar | jq '.items | length'`: 51 on the left bar, 56 on top.
+- No alias items: sketchybar captures an alias's image every second on its main thread, and
+  around wake and unlock single captures took up to a minute (Amphetamine was one until
+  2026-12).
 - Setting a background `color` turns its `drawing` on: to hide one, set `drawing = false` in a
   later `set`, or leave the color.
 - An item added with empty properties (`{}`) breaks the batched config at load: its empty

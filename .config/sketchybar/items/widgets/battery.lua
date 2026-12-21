@@ -184,7 +184,7 @@ p.on_toggle = function() p.toggle(build) end
 battery:subscribe("mouse.clicked", p.on_toggle)
 battery:subscribe("mouse.exited.global", p.close)
 
-local bracket = sbar.add("bracket", "widgets.battery.bracket", { battery.name }, {
+local bracket = layout.top_only("bracket", "widgets.battery.bracket", { battery.name }, {
   background = { color = colors.bg1 }
 })
 
@@ -193,7 +193,7 @@ local padding = sbar.add("item", "widgets.battery.padding", { position = "right"
 -- left: own bg1 cell, icon above the percentage (cell()), both larger and further apart
 -- than cell()'s defaults; top: bg1 bracket
 layout.on(function(left)
-  bracket:set({ drawing = not left })
+  bracket(left)
   padding:set({ width = left and settings.group_paddings or 1 }) -- top: gap to the next background: 10 pt
   local icon_font = { style = settings.font.style_map["Regular"], size = left and 22.0 or 19.0 }
   local label_font = { family = settings.font.numbers, style = settings.font.style_map["Semibold"],

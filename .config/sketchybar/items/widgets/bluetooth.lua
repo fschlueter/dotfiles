@@ -39,14 +39,14 @@ local bluetooth = sbar.add("item", "widgets.bluetooth", {
 
 -- One background for Wi-Fi and Bluetooth. Top: a bracket. Left (no brackets there): Wi-Fi draws
 -- the cell, this item lies over it (see items/widgets/wifi.lua).
-local bracket = sbar.add("bracket", "widgets.network.bracket", { "widgets.wifi", bluetooth.name }, {
+local bracket = layout.top_only("bracket", "widgets.network.bracket", { "widgets.wifi", bluetooth.name }, {
   background = { color = colors.bg1 },
 })
 
 local padding = sbar.add("item", "widgets.bluetooth.padding", { position = "right" })
 
 layout.on(function(left)
-  bracket:set({ drawing = not left })
+  bracket(left)
   padding:set({ width = left and settings.group_paddings or 6 }) -- top: gap to the next background: 10 pt
   if left then
     bluetooth:set(cell({

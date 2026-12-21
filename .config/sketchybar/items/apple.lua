@@ -22,7 +22,7 @@ local apple = sbar.add("item", "apple", {
     border_width = 1
   },
 })
-local bracket = sbar.add("bracket", "apple.bracket", { apple.name }, {
+local bracket = layout.top_only("bracket", "apple.bracket", { apple.name }, {
   background = {
     color = colors.transparent,
     height = 28,
@@ -34,7 +34,7 @@ local pad_after = sbar.add("item", "apple.padding.after", { position = "left" })
 layout.on(function(left)
   pad_before:set({ width = left and settings.group_paddings or 10 })
   pad_after:set({ width = left and settings.group_paddings or 12 })
-  bracket:set({ drawing = not left })
+  bracket(left)
   if left then
     apple:set({
       icon = {

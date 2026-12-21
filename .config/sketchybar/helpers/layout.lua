@@ -6,13 +6,15 @@
 -- An applier must set every property it sets for one layout also for the other (to that
 -- layout's value or the default), or the value sticks after a switch. Check a change with
 -- tools/item_diff.sh: a fresh load in a layout and a switch to it must dump the same.
+-- Items only one layout shows are added and removed by an applier (top_only()), not hidden:
+-- sketchybar keeps a window for every item, hidden or not (README, Known limits).
 local settings = require("settings")
 
 local M = { appliers = {} }
 
 local defaults_fn      -- left -> table of layout-dependent defaults
 local inherit = {}     -- item name -> { y_offset = true, height = true }: inherits these defaults
-local recording = true -- only items added at load (runtime popup rows get the current default)
+local recording = true -- only items added at load (later ones get the current default)
 
 local function is_left() return settings.layout == "left" end
 M.is_left = is_left
@@ -43,10 +45,28 @@ function M.top_cell()
   }
 end
 
--- fn(left) runs now and on every switch
+-- fn(left) runs now and on every switch. Items it adds belong to one layout (it removes them
+-- for the other), so they are not tracked for the layout defaults.
 function M.on(fn)
   M.appliers[#M.appliers + 1] = fn
+  local was = recording
+  recording = false
   fn(is_left())
+  recording = was
+end
+
+-- An item only the top layout has (brackets: they don't work on the left bar). Returns
+-- sync(left) for an applier: it adds the item for top and removes it for left.
+function M.top_only(kind, name, ...)
+  local args, exists = table.pack(...), false
+  return function(left)
+    if left and exists then
+      sbar.remove(name)
+    elseif not left and not exists then
+      sbar.add(kind, name, table.unpack(args, 1, args.n))
+    end
+    exists = not left
+  end
 end
 
 -- Layout-dependent defaults: fn(left) returns { y_offset = n, background = { height = n } }.
@@ -68,7 +88,7 @@ function M.defaults(fn)
   end
 end
 
--- End of the load: later items are runtime popup rows, not tracked
+-- End of the load: later items (popup rows, the menu row) are not tracked
 function M.loaded()
   sbar.add("event", "layout_switch")
   local watcher = sbar.add("item", "layout_watch", { drawing = false, updates = true })

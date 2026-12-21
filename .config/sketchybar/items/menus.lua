@@ -1,51 +1,63 @@
 local colors = require("colors")
-local icons = require("icons")
 local settings = require("settings")
 local layout = require("helpers.layout")
 
--- Top layout only: the front app's menu row (hidden on the left bar, where a click on
--- front_app opens the native menu instead).
-
-local menu_watcher = sbar.add("item", {
-  drawing = false,
-  updates = false,
-})
-local space_menu_swap = sbar.add("item", {
-  drawing = false,
-  updates = true,
-})
-sbar.add("event", "swap_menus_and_spaces")
+-- Top layout only: the front app's menu row. It replaces the front app's name while shown
+-- (left click on front_app: event swap_menus_and_spaces, items/front_app.lua); the left bar
+-- opens the native menu instead.
+-- The row's items exist only while it is shown (sketchybar keeps a window per item, README,
+-- Known limits): toggle() adds or removes them.
+local M = {}
 
 local max_items = 15
 local menu_items = {}
-for i = 1, max_items, 1 do
-  local menu = sbar.add("item", "menu." .. i, {
-    padding_left = settings.paddings,
-    padding_right = settings.paddings,
-    drawing = false,
-    icon = { drawing = false },
-    label = {
-      font = {
-        style = settings.font.style_map["Semibold"]
+local bracket, menu_padding
+
+local function create()
+  for i = 1, max_items, 1 do
+    menu_items[i] = sbar.add("item", "menu." .. i, {
+      padding_left = settings.paddings,
+      padding_right = settings.paddings,
+      drawing = false,
+      icon = { drawing = false },
+      label = {
+        font = {
+          style = settings.font.style_map["Semibold"]
+        },
+        padding_left = 6,
+        padding_right = 6,
       },
-      padding_left = 6,
-      padding_right = 6,
-    },
-    click_script = "$CONFIG_DIR/helpers/menus/bin/menus -s " .. i,
+      click_script = "$CONFIG_DIR/helpers/menus/bin/menus -s " .. i,
+    })
+  end
+
+  bracket = sbar.add("bracket", { '/menu\\..*/' }, {
+    background = { color = colors.bg1 }
   })
 
-  menu_items[i] = menu
+  -- Gap after the menu block, same as front_app's to the spaces
+  menu_padding = sbar.add("item", "menu.padding", {
+    drawing = false,
+    width = 15
+  })
 end
 
-sbar.add("bracket", { '/menu\\..*/' }, {
-  background = { color = colors.bg1 }
-})
+local function destroy()
+  sbar.remove(bracket.name)
+  sbar.remove('/menu\\..*/')
+  menu_items, bracket, menu_padding = {}, nil, nil
+end
 
--- Gap after the menu block, same as front_app's to the spaces
-local menu_padding = sbar.add("item", "menu.padding", {
-  drawing = false,
-  width = 15
-})
+-- Items added after the load come last in the bar's order (right of the spaces), but the row
+-- belongs right of front_app. SbarLua has no move command, so the CLI moves them.
+local function move_cmd()
+  local cmd, prev = "sketchybar", "front_app"
+  for i = 1, max_items do
+    cmd = cmd .. " --move menu." .. i .. " after " .. prev
+    prev = "menu." .. i
+  end
+  return cmd .. " --move menu.padding after " .. prev
+end
 
 -- The space before the first menu goes into front_app's padding_right (outside the
 -- bracket background); only `inner_gap` stays inside the block.
@@ -65,7 +77,7 @@ end
 -- Each menu.i therefore gets the native item's x/width (`menus -L`: title, x, width).
 -- menu.1 (the app-name menu) lies under apple/front_app: hidden here, right-click front_app.
 local menus_gen = 0  -- bumped per update and on hide: a late `menus -L` result is dropped
-local function update_menus(env)
+local function update_menus()
   menus_gen = menus_gen + 1
   local gen = menus_gen
   sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -L", function(menus)
@@ -108,34 +120,41 @@ local function update_menus(env)
   end)
 end
 
-menu_watcher:subscribe("front_app_switched", update_menus)
+local shown = false  -- the row's items exist
+local placed = false -- ... and are in place (move_cmd is through)
 
--- hidden on a layout switch (front_app's applier restores its own label and padding)
-local function hide_menus()
+-- restore_app: give front_app its name and padding back (not on a layout switch: front_app's
+-- applier has set them for the new layout already)
+local function hide(restore_app)
   menus_gen = menus_gen + 1
-  menu_watcher:set({ updates = false })
-  sbar.set("/menu\\..*/", { drawing = false })
+  shown, placed = false, false
+  destroy()
+  if restore_app then
+    sbar.set("front_app", { label = { drawing = true }, padding_right = app_pad })
+  end
 end
 
--- Menus replace the front_app name; its icon stays as the toggle back
-local shown = false  -- menu.1 is always hidden, so track the state here
-space_menu_swap:subscribe("swap_menus_and_spaces", function(env)
-  shown = not shown
-  if not shown then
-    hide_menus()
-    sbar.set("front_app", { label = { drawing = true }, padding_right = app_pad })
-  else
-    menu_watcher:set( { updates = true })
-    sbar.set("front_app", { label = { drawing = false } })
+-- Swaps the front app's name and its menus; the icon stays as the toggle back
+function M.toggle()
+  if layout.is_left() then return end
+  if shown then return hide(true) end
+  shown = true
+  create()
+  sbar.set("front_app", { label = { drawing = false } })
+  sbar.exec(move_cmd(), function()
+    if not shown then return end
+    placed = true
     update_menus()
-  end
-end)
+  end)
+end
+
+-- The front app changed (called by items/front_app.lua)
+function M.app_switched()
+  if placed then update_menus() end
+end
 
 layout.on(function(_)
-  if shown then
-    shown = false
-    hide_menus()
-  end
+  if shown then hide(false) end
 end)
 
-return menu_watcher
+return M
