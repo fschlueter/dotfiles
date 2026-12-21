@@ -3,8 +3,11 @@
 -- by calendar_worldmap.py), one big row per zone (local time first), a
 -- separator, then a "Today" header and today's remaining events (icalBuddy),
 -- long titles wrapped.
+-- The rows exist only while the popup is open (helpers/popup.lua).
 local colors = require("colors")
 local settings = require("settings")
+local popup = require("helpers.popup")
+local merge = require("helpers.layout").merge
 
 -- band: nominal zone width (lon west, east); dot: reference city (lon, lat).
 -- The local zone (no tz) is named by its abbreviation and gets its band from
@@ -30,8 +33,8 @@ local cache_dir = os.getenv("HOME") .. "/.cache/sketchybar"
 local map_file = cache_dir .. "/calendar_worldmap.png"
 local last_render = 0
 
--- Renders the map for the current time (day/night) in the theme's colors.
-local function render_map(map_item)
+-- Renders the map for the current time (day/night) in the theme's colors, then calls done().
+local function render_map(done)
   last_render = os.time()
   -- the map's bands are standard time: the smaller of the January and July offsets (no DST)
   sbar.exec("date -j -f %m%d 0115 +%z; date -j -f %m%d 0715 +%z", function(out)
@@ -56,9 +59,7 @@ local function render_map(map_item)
     sbar.exec("mkdir -p '" .. cache_dir .. "' && /usr/bin/python3 '" .. config_dir
       .. "/items/calendar_worldmap.py' '" .. map_file .. "' "
       .. string.format("%08x %08x %08x %08x", colors.dim, colors.accent, colors.black, colors.fg)
-      .. args, function()
-        map_item:set({ background = { image = { string = map_file } } })
-      end)
+      .. args, done)
   end)
 end
 
@@ -83,9 +84,10 @@ local function wrap(text, width, max)
   return lines
 end
 
-local function row(name, popup)
-  return sbar.add("item", name, {
-    position = popup,
+
+-- Properties of a text row: name (icon) and value (label) column; extra is merged over them.
+local function row_props(extra)
+  return merge({
     icon = {
       color = colors.dim,
       width = name_width,
@@ -101,95 +103,23 @@ local function row(name, popup)
       padding_left = 0,
       padding_right = 0,
     },
-  })
+  }, extra)
 end
 
 return function(cal)
-  local popup = "popup." .. cal.name
+  local p = popup(cal)
   cal:set({ popup = { height = 30 } })
 
-  local map = sbar.add("item", "calendar.map", {
-    position = popup,
-    width = row_width,
-    icon = { drawing = false },
-    label = { drawing = false },
-    background = {
-      drawing = true,
-      height = 100,
-      color = colors.transparent,
-      border_width = 0,
-      image = { scale = 0.5 },
-    },
-  })
+  local map, clock_rows -- rows of the open popup
 
-  local clock_rows = {}
-  for i, zone in ipairs(zones) do
-    clock_rows[i] = row("calendar.zone." .. i, popup)
-    -- name and time as a centred pair
-    clock_rows[i]:set({
-      icon = {
-        string = zone.name or "",
-        color = colors.accent,
-        width = row_width / 2 - 10,
-
-        align = "right",
-        padding_right = 40,
-        font = {
-          family = settings.font.text,
-          style = settings.font.style_map["Black"],
-          size = 16.0,
-        },
-      },
-      label = {
-        width = row_width / 2 - 20,
-        align = "left",
-        font = {
-          family = settings.font.numbers,
-          style = settings.font.style_map["Bold"],
-          size = 18.0,
-        },
-      },
-    })
-  end
-
-  sbar.add("item", "calendar.separator", {
-    position = popup,
-    width = row_width,
-    icon = { drawing = false },
-    label = { drawing = false },
-    background = {
-      drawing = true,
-      height = 1,
-      color = colors.dim,
-      border_width = 0,
-      corner_radius = 0,
-    },
-  })
-
-  local events_header = row("calendar.events.header", popup)
-  events_header:set({
-    icon = {
-      string = "Today",
-      color = colors.accent,
-      font = {
-        family = settings.font.text,
-        style = settings.font.style_map["Black"],
-        size = 14.0,
-      },
-    },
-    label = { color = colors.dim },
-  })
-
-  local event_rows = {}
-  for i = 1, max_rows do
-    event_rows[i] = row("calendar.event." .. i, popup)
-    event_rows[i]:set({ label = { align = "left" } })
+  local function show_map()
+    if p.is_open then map:set({ background = { image = { string = map_file } } }) end
   end
 
   local function update_clocks()
     for i, zone in ipairs(zones) do
       local tz = zone.tz and "TZ=" .. zone.tz .. " " or ""
-      sbar.exec(tz .. "date '+%Z %Y%m%d %H:%M'", function(out)
+      sbar.exec(tz .. "date '+%Z %Y%m%d %H:%M'", p.live(function(out)
         local abbr, day, time = tostring(out):match("^(%S+) (%d+) (%S+)")
         if not abbr then return end
         -- superscript ±1 when the zone is on another day than here
@@ -199,17 +129,18 @@ return function(cal)
           icon = { string = zone.name or abbr },
           label = { string = time .. mark },
         })
-      end)
+      end))
     end
   end
 
-  -- One event per line: "<datetime> ~~ <title>"; all-day events excluded.
-  local function update_events()
+  -- One event per line: "<datetime> ~~ <title>"; all-day events excluded. Adds a row per line
+  -- (below the header: rows stack in the order added).
+  local function add_events()
     local cmd = "PATH=/opt/homebrew/bin:$PATH; command -v icalBuddy >/dev/null"
       .. " || { echo MISSING; exit; };"
       .. " icalBuddy -n -nc -ea -b '' -iep datetime,title -po datetime,title"
       .. " -ps '| ~~ |' -tf '%H:%M' -li " .. max_events .. " eventsToday || echo FAILED"
-    sbar.exec(cmd, function(out)
+    sbar.exec(cmd, p.live(function(out)
       out = tostring(out)
       local lines = {}
       if out:find("^MISSING") then
@@ -228,46 +159,100 @@ return function(cal)
         end
         if #lines == 0 then lines[1] = { "", "No more events today" } end
       end
-      for i = 1, max_rows do
-        local l = lines[i]
-        event_rows[i]:set({
-          drawing = l ~= nil,
-          icon = { string = l and l[1] or "" },
-          label = { string = l and l[2] or "" },
-        })
+      for i = 1, math.min(#lines, max_rows) do
+        p.row("event." .. i, row_props({
+          icon = { string = lines[i][1] },
+          label = { string = lines[i][2], align = "left" },
+        }))
       end
-    end)
+    end))
   end
 
-  local function open()
-    events_header:set({ label = { string = os.date("%a %d %b") } })
+  local function build()
+    map = p.row("map", {
+      width = row_width,
+      icon = { drawing = false },
+      label = { drawing = false },
+      background = {
+        drawing = true,
+        height = 100,
+        color = colors.transparent,
+        border_width = 0,
+        image = { scale = 0.5, string = map_file },
+      },
+    })
+
+    clock_rows = {}
+    for i, zone in ipairs(zones) do
+      -- name and time as a centred pair
+      clock_rows[i] = p.row("zone." .. i, row_props({
+        icon = {
+          string = zone.name or "",
+          color = colors.accent,
+          width = row_width / 2 - 10,
+          align = "right",
+          padding_right = 40,
+          font = {
+            family = settings.font.text,
+            style = settings.font.style_map["Black"],
+            size = 16.0,
+          },
+        },
+        label = {
+          width = row_width / 2 - 20,
+          align = "left",
+          font = {
+            family = settings.font.numbers,
+            style = settings.font.style_map["Bold"],
+            size = 18.0,
+          },
+        },
+      }))
+    end
+
+    p.row("separator", {
+      width = row_width,
+      icon = { drawing = false },
+      label = { drawing = false },
+      background = {
+        drawing = true,
+        height = 1,
+        color = colors.dim,
+        border_width = 0,
+        corner_radius = 0,
+      },
+    })
+
+    p.row("events.header", row_props({
+      icon = {
+        string = "Today",
+        color = colors.accent,
+        font = {
+          family = settings.font.text,
+          style = settings.font.style_map["Black"],
+          size = 14.0,
+        },
+      },
+      label = { string = os.date("%a %d %b"), color = colors.dim },
+    }))
+
     update_clocks()
-    update_events()
-    if os.time() - last_render >= map_interval then render_map(map) end
+    add_events()
+    if os.time() - last_render >= map_interval then render_map(show_map) end
   end
 
-  open()
+  render_map(show_map) -- at load, so the first opening has a map
+  p.on_toggle = function() p.toggle(build) end
 
-  -- query() can lack "popup" (failed query, e.g. around wake): treat as closed
-  local function drawing()
-    local p = cal:query().popup
-    return p and p.drawing or "off"
-  end
-
-  cal:subscribe("mouse.clicked", function(_)
-    if drawing() == "off" then open() end
-    cal:set({ popup = { drawing = "toggle" } })
-  end)
-  cal:subscribe("mouse.exited.global", function(_)
-    cal:set({ popup = { drawing = false } })
-  end)
+  cal:subscribe("mouse.clicked", p.on_toggle)
+  cal:subscribe("mouse.exited.global", p.close)
   -- keeps clocks and day/night current while the popup is open; the caller
   -- runs it from its own routine handler (a second cal:subscribe("routine")
   -- would replace that handler)
   return function()
-    if drawing() == "on" then
+    if p.is_open then
       update_clocks()
-      if os.time() - last_render >= map_interval then render_map(map) end
+      if os.time() - last_render >= map_interval then render_map(show_map) end
     end
   end
 end

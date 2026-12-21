@@ -37,14 +37,19 @@
 - **Colors** follow the Ghostty theme selected with `theme` (see the repo's AGENTS.md):
   `colors.lua` maps roles (`fg`, `dim`, `accent`, alert levels, `blue`, `bg1`, `bg2`, `bar`,
   `popup`) to ANSI slots. Items use roles, never hex. `theme_watch.lua` reloads on theme changes.
-- **Popups** close when the mouse leaves item and popup (`mouse.exited.global`).
+- **Popups** close when the mouse leaves item and popup (`mouse.exited.global`). Their rows
+  exist only while the popup is open (`helpers/popup.lua`; volume and spaces have their own
+  code for it). From the shell: `sketchybar --trigger popup_toggle ITEM=<item>` toggles the
+  popup of `apple`, `calendar`, `widgets.battery`, `widgets.wifi`, `widgets.bluetooth` or
+  `widgets.amphetamine`; `sketchybar --trigger swap_menus_and_spaces` the top bar's menu row.
 - **Helpers** (built into gitignored `bin/` on every load): `menus` (`-l`/`-L` list the front app's
   menus, `-s N|owner,name` clicks a menu or menu bar extra; since macOS 26 third-party extras
   are `Control Centre,<name>` and are found by position in the other apps), event providers `cpu_load`,
   `network_load`, the Swift app `wifi_scan` (runs in the background, pushes Wi-Fi changes).
 - `sketchybar …` and `tools/{barshot,reload,item_diff,item_geom}.sh` are sandbox-excluded in Claude's
-  settings: run them bare (one call, no chain). The other helpers need a run outside the sandbox. Open
-  the Apple menu for a screenshot with `sketchybar --set apple popup.drawing=on`.
+  settings: run them bare (one call, no chain), spelled `~/.config/sketchybar/tools/<name>.sh`
+  (another path runs sandboxed, where `sketchybar` calls fail silently). The other helpers need
+  a run outside the sandbox. Open a popup for a screenshot with `popup_toggle` (see Popups).
 - `sketchybar --query bar` prints `position` only as top/bottom, and item `bounding_rects` stay
   horizontal on the left bar: judge layout behaviour on screen or in the source (v2.24.1
   `src/bar.c`, `bar_calculate_bounds_left_right`).

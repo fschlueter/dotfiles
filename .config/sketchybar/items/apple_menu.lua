@@ -4,9 +4,11 @@
 -- Below them, a theme picker lists the repo's own Ghostty themes (swatch in
 -- each theme's colors), folded under a "Theme" row that a click unfolds; a
 -- click on a theme runs `theme NAME` and reloads the bar.
+-- The rows exist only while the popup is open (helpers/popup.lua).
 local colors = require("colors")
 local theme = require("helpers.theme")
 local pixel_art = require("helpers.pixel_art")
+local popup = require("helpers.popup")
 
 local M = {}
 
@@ -115,101 +117,106 @@ local entries = {
   { "apple", "Apple Menu", "$CONFIG_DIR/helpers/menus/bin/menus -s 0" },
 }
 
--- Adds a popup row to `apple`: pixel-art icon (PNG at `path`), label, click runs `cmd`.
--- Returns the item.
-local function add_entry(apple, id, path, label, cmd, label_color, hidden)
-  local entry = sbar.add("item", "apple.entry." .. id, {
-    position = "popup." .. apple.name,
+-- PNGs and the theme list are made once, at load; the popup rows are added per opening
+-- (helpers/popup.lua).
+for _, e in ipairs(entries) do
+  write_png(icon_dir .. "/" .. e[1] .. ".png", art[e[1]], palette)
+end
+
+local current_theme = theme.name("terminal")
+local themes = {} -- the repo's own Ghostty themes: { name, path = swatch PNG }
+do
+  local ls = io.popen("ls '" .. theme.own_dir .. "' 2>/dev/null") -- blocking: load-time setup
+  if ls then
+    for name in ls:lines() do
+      local t = theme.load_file(theme.own_dir .. "/" .. name)
+      if t then
+        local path = icon_dir .. "/theme_" .. (#themes + 1) .. ".png"
+        write_png(path, art.swatch, {
+          ["#"] = t.foreground, b = t.background, a = t["cursor-color"] or t.slot[2],
+          ["1"] = t.slot[1], ["5"] = t.slot[5],
+        })
+        themes[#themes + 1] = { name = name, path = path }
+      end
+    end
+    ls:close()
+  end
+end
+
+local function hover(row)
+  row:subscribe("mouse.entered", function(_)
+    row:set({ background = { color = colors.bg2 } })
+  end)
+  row:subscribe("mouse.exited", function(_)
+    row:set({ background = { color = colors.transparent } })
+  end)
+end
+
+-- Adds a row to the popup p: pixel-art icon (PNG at `path`), label; a click closes the popup
+-- and runs `cmd`. Returns the item.
+local function add_entry(p, id, path, label, cmd, label_color, hidden)
+  local entry = p.row("entry." .. id, {
     icon = pixel_art.icon(path),
     label = { string = label, padding_right = 10, color = label_color or colors.fg },
     background = { color = colors.transparent, height = 26, border_width = 0 },
     drawing = not hidden,
   })
   entry:subscribe("mouse.clicked", function(_)
-    apple:set({ popup = { drawing = false } })
+    p.close()
     sbar.exec(cmd)
   end)
-  entry:subscribe("mouse.entered", function(_)
-    entry:set({ background = { color = colors.bg2 } })
-  end)
-  entry:subscribe("mouse.exited", function(_)
-    entry:set({ background = { color = colors.transparent } })
-  end)
+  hover(entry)
   return entry
 end
 
--- Theme picker: a "Theme" row (current theme's name) that unfolds the repo's own
--- Ghostty themes, the selected one in the accent color. Returns a function that folds them.
-local function add_themes(apple)
-  local current = theme.name("terminal")
-  local header = sbar.add("item", "apple.theme_header", {
-    position = "popup." .. apple.name,
+-- Theme picker: a "Theme" row (current theme's name) that a click unfolds into the themes,
+-- the selected one in the accent color; a click on a theme runs `theme NAME` and reloads the bar.
+local function add_themes(p)
+  local header = p.row("theme_header", {
     icon = { string = "􀆊", color = colors.dim, width = 44, padding_left = 14 },
-    label = { string = "Theme: " .. (current or "?"), padding_right = 10 },
+    label = { string = "Theme: " .. (current_theme or "?"), padding_right = 10 },
     background = { color = colors.transparent, height = 26, border_width = 0 },
   })
   local rows = {}
-  local ls = io.popen("ls '" .. theme.own_dir .. "' 2>/dev/null")
-  if ls then
-    for name in ls:lines() do
-      local t = theme.load_file(theme.own_dir .. "/" .. name)
-      if t then
-        local i = #rows + 1
-        local path = icon_dir .. "/theme_" .. i .. ".png"
-        write_png(path, art.swatch, {
-          ["#"] = t.foreground, b = t.background, a = t["cursor-color"] or t.slot[2],
-          ["1"] = t.slot[1], ["5"] = t.slot[5],
-        })
-        local quoted = "'" .. name:gsub("'", "'\\''") .. "'"
-        rows[i] = add_entry(apple, "theme_" .. i, path, name,
-                            "'" .. theme.cmd .. "' " .. quoted .. " && sketchybar --reload",
-                            name == current and colors.accent or nil, true)
-      end
-    end
-    ls:close()
+  for i, t in ipairs(themes) do
+    local quoted = "'" .. t.name:gsub("'", "'\\''") .. "'"
+    rows[i] = add_entry(p, "theme_" .. i, t.path, t.name,
+                        "'" .. theme.cmd .. "' " .. quoted .. " && sketchybar --reload",
+                        t.name == current_theme and colors.accent or nil, true)
   end
 
   local open = false
-  local function unfold(on)
-    open = on
-    header:set({ icon = { string = on and "􀆈" or "􀆊" } })
-    for _, row in ipairs(rows) do row:set({ drawing = on }) end
-  end
-  header:subscribe("mouse.clicked", function(_) unfold(not open) end)
-  header:subscribe("mouse.entered", function(_)
-    header:set({ background = { color = colors.bg2 } })
+  header:subscribe("mouse.clicked", function(_)
+    open = not open
+    header:set({ icon = { string = open and "􀆈" or "􀆊" } })
+    for _, row in ipairs(rows) do row:set({ drawing = open }) end
   end)
-  header:subscribe("mouse.exited", function(_)
-    header:set({ background = { color = colors.transparent } })
-  end)
-  return function() if open then unfold(false) end end
+  hover(header)
 end
 
 -- Turns `apple` (the logo item) into the menu's anchor:
 -- left click toggles the popup, right click switches the bar layout.
 function M.attach(apple)
   apple:set({ popup = { align = "left" } })
+  local p = popup(apple)
 
-  for _, e in ipairs(entries) do
-    local name = e[1]
-    local path = icon_dir .. "/" .. name .. ".png"
-    write_png(path, art[name], palette)
-    add_entry(apple, name, path, e[2], e[3])
+  local function build()
+    for _, e in ipairs(entries) do
+      add_entry(p, e[1], icon_dir .. "/" .. e[1] .. ".png", e[2], e[3])
+    end
+    add_themes(p)
   end
-  local fold_themes = add_themes(apple)
+  p.on_toggle = function() p.toggle(build) end
 
   apple:subscribe("mouse.clicked", function(env)
     if env.BUTTON == "right" then
-      apple:set({ popup = { drawing = false } })
+      p.close()
       sbar.exec("$CONFIG_DIR/layout.sh toggle")
     else
-      fold_themes()
-      apple:set({ popup = { drawing = "toggle" } })
+      p.toggle(build)
     end
   end)
-  apple:subscribe("mouse.exited.global", function(_)
-    apple:set({ popup = { drawing = false } })
-  end)
+  apple:subscribe("mouse.exited.global", p.close)
 end
 
 return M

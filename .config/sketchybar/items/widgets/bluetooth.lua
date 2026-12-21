@@ -11,6 +11,7 @@ local colors = require("colors")
 local settings = require("settings")
 local cell = require("helpers.cell")
 local layout = require("helpers.layout")
+local popup = require("helpers.popup")
 
 local popup_width = 250
 local max_devices = 16
@@ -75,7 +76,7 @@ layout.on(function(left)
   end
 end)
 
-local popup = "popup." .. bluetooth.name
+local p = popup(bluetooth)
 local powered = false
 local devices = {} -- { name, address, type, connected, battery }, most recently used first
 local expanded = false -- "More devices" open
@@ -108,49 +109,6 @@ end
 local function sh_quote(s)
   return "'" .. s:gsub("'", "'\\''") .. "'"
 end
-
-local header = sbar.add("item", "widgets.bluetooth.header", {
-  position = popup,
-  icon = { string = glyphs.on, font = nerd_font },
-  width = popup_width,
-  align = "center",
-  label = {
-    string = "Bluetooth",
-    font = { size = 15, style = settings.font.style_map["Bold"] },
-  },
-  background = { height = 2, color = colors.dim, y_offset = -15 },
-})
-
-local device_rows = {}
-for i = 1, max_devices do
-  device_rows[i] = sbar.add("item", "widgets.bluetooth.device." .. i, {
-    position = popup,
-    drawing = false,
-    icon = { font = nerd_font, width = 30, align = "left" },
-    label = { max_chars = 30, width = popup_width - 30, align = "left" },
-  })
-end
-
-local more_row = sbar.add("item", "widgets.bluetooth.more", {
-  position = popup,
-  drawing = false,
-  icon = { width = 30, align = "left", color = colors.dim },
-  label = { width = popup_width - 30, align = "left", color = colors.dim },
-})
-
-local power_row = sbar.add("item", "widgets.bluetooth.power", {
-  position = popup,
-  icon = { string = glyphs.off, font = nerd_font, width = 30, align = "left", color = colors.dim },
-  label = { width = popup_width - 30, align = "left", color = colors.dim },
-})
-
--- Opens Control Centre's Bluetooth menu (the menu bar item, also when the menu bar is hidden).
--- The alias is localized ("Control Centre" here); see `sketchybar --query default_menu_items`.
-local menu_row = sbar.add("item", "widgets.bluetooth.menu", {
-  position = popup,
-  icon = { string = glyphs.on, font = nerd_font, width = 30, align = "left", color = colors.dim },
-  label = { string = "Bluetooth Menu…", width = popup_width - 30, align = "left", color = colors.dim },
-})
 
 -- Parses the text output of `system_profiler SPBluetoothDataType`: "State: On|Off", then
 -- devices (10-space indent, "Name:") under "Connected:" / "Not Connected:" (6-space indent)
@@ -203,38 +161,107 @@ local function sort_by_recent(list)
   return list
 end
 
-local function render()
-  local any_connected = false
-  for _, d in ipairs(devices) do any_connected = any_connected or d.connected end
-  local visible = expanded and max_devices or shown_devices
-  for i, row in ipairs(device_rows) do
+-- Popup rows, added per opening (helpers/popup.lua): header, the devices shown, "More
+-- devices", power, menu.
+local rows -- of the open popup: { devices = { item, ... }, more = item, power = item }
+local render, run_then_refresh, hide_popup -- defined below
+
+-- Device rows shown: none while Bluetooth is off, the rest behind "More devices" until expanded
+local function shown_count()
+  if not powered then return 0 end
+  return math.min(#devices, expanded and max_devices or shown_devices)
+end
+
+local function build()
+  rows = { devices = {} }
+  p.row("header", {
+    icon = { string = glyphs.on, font = nerd_font },
+    width = popup_width,
+    align = "center",
+    label = {
+      string = "Bluetooth",
+      font = { size = 15, style = settings.font.style_map["Bold"] },
+    },
+    background = { height = 2, color = colors.dim, y_offset = -15 },
+  })
+
+  for i = 1, shown_count() do
+    local row = p.row("device." .. i, {
+      icon = { font = nerd_font, width = 30, align = "left" },
+      label = { max_chars = 30, width = popup_width - 30, align = "left" },
+    })
+    row:subscribe("mouse.clicked", function()
+      local d = devices[i]
+      if not d or not d.address then return end
+      run_then_refresh(blueutil .. (d.connected and " --disconnect " or " --connect ") .. sh_quote(d.address))
+    end)
+    rows.devices[i] = row
+  end
+
+  rows.more = p.row("more", {
+    drawing = false,
+    icon = { width = 30, align = "left", color = colors.dim },
+    label = { width = popup_width - 30, align = "left", color = colors.dim },
+  })
+  rows.more:subscribe("mouse.clicked", function()
+    expanded = not expanded
+    render()
+  end)
+
+  rows.power = p.row("power", {
+    icon = { string = glyphs.off, font = nerd_font, width = 30, align = "left", color = colors.dim },
+    label = { width = popup_width - 30, align = "left", color = colors.dim },
+  })
+  rows.power:subscribe("mouse.clicked", function()
+    run_then_refresh(blueutil .. " --power " .. (powered and "0" or "1"))
+  end)
+
+  -- Opens Control Centre's Bluetooth menu (the menu bar item, also when the menu bar is hidden).
+  -- The alias is localized ("Control Centre" here); see `sketchybar --query default_menu_items`.
+  local menu_row = p.row("menu", {
+    icon = { string = glyphs.on, font = nerd_font, width = 30, align = "left", color = colors.dim },
+    label = { string = "Bluetooth Menu…", width = popup_width - 30, align = "left", color = colors.dim },
+  })
+  menu_row:subscribe("mouse.clicked", function()
+    hide_popup()
+    sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -s 'Control Centre,Bluetooth'")
+  end)
+end
+
+-- Texts and colors of the rows for the current state
+local function fill_rows()
+  for i, row in ipairs(rows.devices) do
     local d = devices[i]
-    if d and powered and i <= visible then
-      row:set({
-        drawing = true,
-        icon = { string = glyphs[d.type or ""] or glyphs.other, color = d.connected and colors.accent or colors.dim },
-        label = {
-          string = d.name .. ((d.connected and d.battery) and ("  " .. d.battery .. "%") or ""),
-          color = d.connected and colors.fg or colors.dim,
-        },
-      })
-    else
-      row:set({ drawing = false })
-    end
+    row:set({
+      icon = { string = glyphs[d.type or ""] or glyphs.other, color = d.connected and colors.accent or colors.dim },
+      label = {
+        string = d.name .. ((d.connected and d.battery) and ("  " .. d.battery .. "%") or ""),
+        color = d.connected and colors.fg or colors.dim,
+      },
+    })
   end
   local hidden = math.min(#devices, max_devices) - shown_devices
-  more_row:set({
+  rows.more:set({
     drawing = powered and hidden > 0,
     icon = expanded and "−" or "+",
     label = expanded and "Fewer devices" or ("More devices (" .. hidden .. ")"),
   })
+  rows.power:set({ label = powered and "Turn Bluetooth Off" or "Turn Bluetooth On" })
+end
+
+-- The bar icon, and the rows of an open popup (rebuilt when the number of device rows changes)
+render = function()
+  local any_connected = false
+  for _, d in ipairs(devices) do any_connected = any_connected or d.connected end
   bluetooth:set({
     icon = {
       string = (not powered and glyphs.off) or (any_connected and glyphs.connected) or glyphs.on,
       color = (not powered and colors.dim) or (any_connected and colors.accent) or colors.fg,
     },
   })
-  power_row:set({ label = powered and "Turn Bluetooth Off" or "Turn Bluetooth On" })
+  if not p.is_open then return end
+  if #rows.devices ~= shown_count() then p.rebuild(build) end
+  fill_rows()
 end
 
 local function refresh(done)
@@ -247,7 +274,7 @@ local function refresh(done)
 end
 
 -- connect / disconnect and power changes take a moment; refresh twice
-local function run_then_refresh(cmd)
+run_then_refresh = function(cmd)
   sbar.exec(cmd .. " 2>&1", function(out)
     out = tostring(out):gsub("%s+$", "")
     if out ~= "" then
@@ -258,35 +285,22 @@ local function run_then_refresh(cmd)
   end)
 end
 
-local function hide_popup()
-  bluetooth:set({ popup = { drawing = false } })
-  if expanded then
-    expanded = false
-    render()
-  end
+hide_popup = function()
+  p.close()
+  expanded = false
 end
 
-for i, row in ipairs(device_rows) do
-  row:subscribe("mouse.clicked", function()
-    local d = devices[i]
-    if not d or not d.address then return end
-    run_then_refresh(blueutil .. (d.connected and " --disconnect " or " --connect ") .. sh_quote(d.address))
+local function open_popup()
+  if layout.is_left() then sbar.trigger("wifi_hide") end -- same cell: popups would overlap
+  p.open(function()
+    build()
+    fill_rows()
   end)
+  refresh()
 end
-
-more_row:subscribe("mouse.clicked", function()
-  expanded = not expanded
-  render()
-end)
-
-power_row:subscribe("mouse.clicked", function()
-  run_then_refresh(blueutil .. " --power " .. (powered and "0" or "1"))
-end)
-
-menu_row:subscribe("mouse.clicked", function()
-  hide_popup()
-  sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -s 'Control Centre,Bluetooth'")
-end)
+p.on_toggle = function()
+  if p.is_open then hide_popup() else open_popup() end
+end
 
 bluetooth:subscribe({ "routine", "forced" }, refresh)
 -- after wake: wait until the rest of the bar has settled (wake_log.lua logs when it runs)
@@ -306,13 +320,6 @@ bluetooth:subscribe("mouse.clicked", function(env)
     sbar.trigger((mod ~= "none" and mod ~= "") and "wifi_details" or "wifi_menu")
     return
   end
-  local open = (bluetooth:query().popup or {}).drawing == "on"  -- no "popup" when a query fails
-  if open then
-    hide_popup()
-  else
-    if layout.is_left() then sbar.trigger("wifi_hide") end -- same cell: popups would overlap
-    bluetooth:set({ popup = { drawing = true } })
-    refresh()
-  end
+  p.on_toggle()
 end)
 bluetooth:subscribe("mouse.exited.global", hide_popup)

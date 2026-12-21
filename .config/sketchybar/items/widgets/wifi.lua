@@ -2,6 +2,7 @@ local icons = require("icons")
 local colors = require("colors")
 local settings = require("settings")
 local layout = require("helpers.layout")
+local popup = require("helpers.popup")
 
 -- No up/down rates (dropped): stop the network_load event provider an older config may have
 -- left running.
@@ -61,36 +62,30 @@ local current_ssid = ""
 -- Left click: the native Wi-Fi menu of Control Centre (the menu bar item, also when the menu
 -- bar is hidden; the alias is localized, see `sketchybar --query default_menu_items`).
 -- Right click (left bar: ⌥+left click, see README): popup with the connection details (click a row to copy it).
-local popup = "popup." .. wifi.name
+-- The rows exist only while the popup is open (helpers/popup.lua).
+local p = popup(wifi)
 
-local header = sbar.add("item", "widgets.wifi.header", {
-  position = popup,
-  icon = {
-    font = {
-      style = settings.font.style_map["Bold"]
-    },
-    string = icons.wifi.router,
-  },
-  width = popup_width,
-  align = "center",
-  label = {
-    font = {
-      size = 15,
-      style = settings.font.style_map["Bold"]
-    },
-    max_chars = 18,
-    string = "…",
-  },
-  background = {
-    height = 2,
-    color = colors.dim,
-    y_offset = -15
-  }
-})
+local copying = {}  -- row name -> true while the clipboard glyph is shown
+local function copy_label_to_clipboard(env)
+  local name = env.NAME
+  if copying[name] then return end  -- a second click would copy the glyph
+  local label = (sbar.query(name).label or {}).value  -- no "label" when a query fails
+  if not label then return end
+  copying[name] = true
+  sbar.exec("printf %s '" .. label:gsub("'", "'\\''") .. "' | pbcopy")
+  sbar.set(name, { label = { string = icons.clipboard, align="center" } })
+  local restore = p.live(function()
+    sbar.set(name, { label = { string = label, align = "right" } })
+  end)
+  sbar.delay(1, function()
+    copying[name] = nil
+    restore()
+  end)
+end
 
-local function detail_row(name, title, max_chars)
-  return sbar.add("item", "widgets.wifi." .. name, {
-    position = popup,
+-- A detail row; cmd prints its value. A click copies the value.
+local function detail_row(name, title, cmd, max_chars)
+  local row = p.row(name, {
     icon = {
       align = "left",
       string = title,
@@ -103,47 +98,51 @@ local function detail_row(name, title, max_chars)
       align = "right",
     }
   })
+  row:subscribe("mouse.clicked", copy_label_to_clipboard)
+  sbar.exec(cmd, p.live(function(result) row:set({ label = result }) end))
 end
 
-local hostname = detail_row("hostname", "Hostname:", 20)
-local ip = detail_row("ip", "IP:")
-local mask = detail_row("mask", "Subnet mask:")
-local router = detail_row("router", "Router:")
-local details = { hostname, ip, mask, router }
-
-local shown = false
-
-local function hide_details()
-  shown = false
-  wifi:set({ popup = { drawing = false } })
-end
-
-local function show_details()
-  shown = true
-  header:set({ label = current_ssid ~= "" and current_ssid or "Not connected" })
-  wifi:set({ popup = { drawing = true } })
-  sbar.exec("networksetup -getcomputername", function(result)
-    hostname:set({ label = result })
-  end)
-  sbar.exec("ipconfig getifaddr en0", function(result)
-    ip:set({ label = result })
-  end)
-  sbar.exec("networksetup -getinfo Wi-Fi | awk -F 'Subnet mask: ' '/^Subnet mask: / {print $2}'", function(result)
-    mask:set({ label = result })
-  end)
-  sbar.exec("networksetup -getinfo Wi-Fi | awk -F 'Router: ' '/^Router: / {print $2}'", function(result)
-    router:set({ label = result })
-  end)
+local function build()
+  p.row("header", {
+    icon = {
+      font = {
+        style = settings.font.style_map["Bold"]
+      },
+      string = icons.wifi.router,
+    },
+    width = popup_width,
+    align = "center",
+    label = {
+      font = {
+        size = 15,
+        style = settings.font.style_map["Bold"]
+      },
+      max_chars = 18,
+      string = current_ssid ~= "" and current_ssid or "Not connected",
+    },
+    background = {
+      height = 2,
+      color = colors.dim,
+      y_offset = -15
+    }
+  })
+  detail_row("hostname", "Hostname:", "networksetup -getcomputername", 20)
+  detail_row("ip", "IP:", "ipconfig getifaddr en0")
+  detail_row("mask", "Subnet mask:",
+             "networksetup -getinfo Wi-Fi | awk -F 'Subnet mask: ' '/^Subnet mask: / {print $2}'")
+  detail_row("router", "Router:",
+             "networksetup -getinfo Wi-Fi | awk -F 'Router: ' '/^Router: / {print $2}'")
 end
 
 local function on_click(env)
   if env.BUTTON == "right" then
-    if shown then hide_details() else show_details() end
+    p.toggle(build)
   else
-    hide_details()
+    p.close()
     sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -s 'Control Centre,WiFi'")
   end
 end
+p.on_toggle = function() p.toggle(build) end
 
 -- Icon: off (slash, dim), on but not connected (slash, red), connected colored by signal level
 -- (LEVEL from the helper: 4 >= -55 dBm, 3 >= -67, 2 >= -75, 1 below).
@@ -163,7 +162,7 @@ wifi:subscribe("wifi_state", function(env)
 end)
 
 wifi:subscribe("mouse.clicked", on_click)
-wifi:subscribe("mouse.exited.global", hide_details)
+wifi:subscribe("mouse.exited.global", p.close)
 -- Left bar: Bluetooth lies over this item and gets its clicks (items/widgets/bluetooth.lua) and
 -- forwards its left clicks here: plain = native Wi-Fi menu, with a modifier = details.
 sbar.add("event", "wifi_details")
@@ -171,22 +170,4 @@ sbar.add("event", "wifi_menu")
 wifi:subscribe("wifi_details", function() on_click({ BUTTON = "right" }) end)
 wifi:subscribe("wifi_menu", function() on_click({ BUTTON = "left" }) end)
 sbar.add("event", "wifi_hide")
-wifi:subscribe("wifi_hide", hide_details)
-
-local copying = {}  -- row name -> label while the clipboard glyph is shown
-local function copy_label_to_clipboard(env)
-  if copying[env.NAME] then return end  -- a second click would copy the glyph
-  local label = (sbar.query(env.NAME).label or {}).value  -- no "label" when a query fails
-  if not label then return end
-  copying[env.NAME] = label
-  sbar.exec("printf %s '" .. label:gsub("'", "'\\''") .. "' | pbcopy")
-  sbar.set(env.NAME, { label = { string = icons.clipboard, align="center" } })
-  sbar.delay(1, function()
-    sbar.set(env.NAME, { label = { string = label, align = "right" } })
-    copying[env.NAME] = nil
-  end)
-end
-
-for _, row in ipairs(details) do
-  row:subscribe("mouse.clicked", copy_label_to_clipboard)
-end
+wifi:subscribe("wifi_hide", p.close)
