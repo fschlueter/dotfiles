@@ -79,7 +79,7 @@
 | Wi-Fi | icon: slash dim when off, red when not connected; connected: accent / fg / yellow / orange by signal | left: native Wi-Fi menu; right: SSID, hostname, IP, mask, router (click copies) (top bar; left bar: see the note below the table) |
 | Bluetooth (WIP) | state icon | popup: paired devices (click connects), power toggle, Bluetooth menu |
 | Load (`cpu.lua`, `load_graph.lua`, `network.lua`) | CPU, GPU, memory and network graphs, colored by load / traffic | click toggles compact mode in both layouts (`compact.lua`: name and value only, the left bar as cells; state in the gitignored file `compact`) |
-| Amphetamine (`helpers/amphetamine.sh`) | alias of its menu bar extra, tinted `fg` | left: popup with session state, start (durations) / end, Amphetamine's own menu; right: toggle a session |
+| Amphetamine (`helpers/amphetamine.sh`) | cup (dim: no session), time left of a timed session; state polled every 30 s | left: popup with session state, start (durations) / end, Amphetamine's own menu; right: toggle a session |
 
 > **Left bar: Wi-Fi and Bluetooth share one cell (Wi-Fi left, Bluetooth right), and every click
 > lands on Bluetooth** (it lies over Wi-Fi; sketchybar gives no click position). The mouse
@@ -94,7 +94,7 @@ Not loaded: `control.lua` (Control Center alias).
 - Fonts: SF Pro / SF Mono; `sketchybar-app-font` v3.0.20 in `~/Library/Fonts` (matches
   `helpers/app_icons.lua`); Hack Nerd Font (Bluetooth glyphs).
 - Accessibility for sketchybar / `menus` (menus, Force Quit, Control Centre menus).
-- Automation permission for Amphetamine (asked on first click on its item).
+- Automation permission for Amphetamine (asked at the first status poll, right after the load).
 - Location Services for `WifiScan.app` (SSIDs; without it the icon shows "not connected"): run once
   `open -W ~/.config/sketchybar/helpers/wifi_scan/bin/WifiScan.app --args --authorize`
   (details: `helpers/wifi_scan/README.md`).
@@ -137,6 +137,6 @@ Not loaded: `control.lua` (Control Center alias).
     edge; move it inside with `background.x_offset` and the text along with a negative `padding_left`
     (`items/spaces.lua`).
   - An alias's background is as wide as the captured image, which changes with the app's text;
-    pad it with empty icon/label widths (`items/widgets/amphetamine.lua`). `alias.scale` scales it.
+    pad it with empty icon/label widths. `alias.scale` scales it.
 - Spaces: workspaces are read at load; new ones appear after a reload. Bluetooth connect from the
   popup is untested.
