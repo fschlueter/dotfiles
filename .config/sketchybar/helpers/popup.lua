@@ -2,21 +2,25 @@
 -- item, hidden popup rows included, and recreates all of them on every wake and display change
 -- (README, Known limits), so the rows are added on open and removed on close.
 --   local p = popup(anchor)   anchor: the bar item that owns the popup
---   p.open(build)     runs build() (it adds the rows with p.row), then shows the popup
+--   function p.build() ... end   adds the rows with p.row; the item file defines it
 --   p.row(id, props)  adds the row "<anchor>.popup.<id>"; rows stack in the order added
---   p.rebuild(build)  replaces the rows of the open popup
+--   p.open()          runs p.build(), then shows the popup
+--   p.rebuild()       replaces the rows of the open popup
 --   p.close()         hides the popup and removes its rows
---   p.toggle(build)   opens or closes
+--   p.toggle()        opens or closes
 --   p.is_open
 --   p.live(fn)        for callbacks of sbar.exec / sbar.delay: fn runs only while the opening
 --                     that started it is still open (its rows exist)
--- From the shell (screenshots, tests): `sketchybar --trigger popup_toggle ITEM=<anchor>` calls
--- p.on_toggle, which the item file sets.
+--   p.hover(row), p.separator(width)   common rows
+-- The popup closes when the mouse leaves item and popup. From the shell (screenshots, tests):
+-- `sketchybar --trigger popup_toggle ITEM=<anchor>` calls p.on_toggle (default: p.toggle).
+local colors = require("colors")
+
 sbar.add("event", "popup_toggle")
 
 return function(anchor)
   local p = { is_open = false }
-  local gen = 0 -- bumped on every open and close
+  local opening = 0 -- counts the openings
   local prefix = anchor.name .. ".popup."
   local pattern = "/" .. (prefix:gsub("%.", "\\.")) .. ".*/"
 
@@ -25,40 +29,67 @@ return function(anchor)
     return sbar.add("item", prefix .. id, props)
   end
 
-  function p.open(build)
+  function p.open()
     if p.is_open then return end
-    p.is_open, gen = true, gen + 1
-    build()
+    p.is_open, opening = true, opening + 1
+    p.build()
     anchor:set({ popup = { drawing = true } })
   end
 
-  function p.rebuild(build)
+  function p.rebuild()
     if not p.is_open then return end
     sbar.remove(pattern)
-    build()
+    p.build()
   end
 
   function p.close()
     if not p.is_open then return end
-    p.is_open, gen = false, gen + 1
+    p.is_open = false
     anchor:set({ popup = { drawing = false } })
     sbar.remove(pattern)
   end
 
-  function p.toggle(build)
-    if p.is_open then p.close() else p.open(build) end
+  function p.toggle()
+    if p.is_open then p.close() else p.open() end
   end
 
   function p.live(fn)
-    local mine = gen
+    local mine = opening
     return function(...)
-      if p.is_open and mine == gen then return fn(...) end
+      if p.is_open and mine == opening then return fn(...) end
     end
   end
 
+  -- Highlights the row under the mouse
+  function p.hover(row)
+    row:subscribe("mouse.entered", function()
+      row:set({ background = { color = colors.bg2 } })
+    end)
+    row:subscribe("mouse.exited", function()
+      row:set({ background = { color = colors.transparent } })
+    end)
+  end
+
+  -- A thin line across the popup
+  function p.separator(width)
+    return p.row("separator", {
+      width = width,
+      icon = { drawing = false },
+      label = { drawing = false },
+      background = {
+        drawing = true,
+        height = 1,
+        color = colors.dim,
+        border_width = 0,
+        corner_radius = 0,
+      },
+    })
+  end
+
   anchor:subscribe("popup_toggle", function(env)
-    if env.ITEM == anchor.name and p.on_toggle then p.on_toggle() end
+    if env.ITEM == anchor.name then (p.on_toggle or p.toggle)() end
   end)
+  anchor:subscribe("mouse.exited.global", function() p.close() end)
 
   return p
 end

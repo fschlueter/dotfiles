@@ -39,14 +39,13 @@ local bluetooth = sbar.add("item", "widgets.bluetooth", {
 
 -- One background for Wi-Fi and Bluetooth. Top: a bracket. Left (no brackets there): Wi-Fi draws
 -- the cell, this item lies over it (see items/widgets/wifi.lua).
-local bracket = layout.top_only("bracket", "widgets.network.bracket", { "widgets.wifi", bluetooth.name }, {
+layout.top_only("bracket", "widgets.network.bracket", { "widgets.wifi", bluetooth.name }, {
   background = { color = colors.bg1 },
 })
 
 local padding = sbar.add("item", "widgets.bluetooth.padding", { position = "right" })
 
 layout.on(function(left)
-  bracket(left)
   padding:set({ width = left and settings.group_paddings or 6 }) -- top: gap to the next background: 10 pt
   if left then
     bluetooth:set(cell({
@@ -164,7 +163,6 @@ end
 -- Popup rows, added per opening (helpers/popup.lua): header, the devices shown, "More
 -- devices", power, menu.
 local rows -- of the open popup: { devices = { item, ... }, more = item, power = item }
-local render, run_then_refresh, hide_popup -- defined below
 
 -- Device rows shown: none while Bluetooth is off, the rest behind "More devices" until expanded
 local function shown_count()
@@ -172,7 +170,63 @@ local function shown_count()
   return math.min(#devices, expanded and max_devices or shown_devices)
 end
 
-local function build()
+-- Texts and colors of the rows for the current state
+local function fill_rows()
+  for i, row in ipairs(rows.devices) do
+    local d = devices[i]
+    row:set({
+      icon = { string = glyphs[d.type or ""] or glyphs.other, color = d.connected and colors.accent or colors.dim },
+      label = {
+        string = d.name .. ((d.connected and d.battery) and ("  " .. d.battery .. "%") or ""),
+        color = d.connected and colors.fg or colors.dim,
+      },
+    })
+  end
+  local hidden = math.min(#devices, max_devices) - shown_devices
+  rows.more:set({
+    drawing = powered and hidden > 0,
+    icon = expanded and "−" or "+",
+    label = expanded and "Fewer devices" or ("More devices (" .. hidden .. ")"),
+  })
+  rows.power:set({ label = powered and "Turn Bluetooth Off" or "Turn Bluetooth On" })
+end
+
+-- The bar icon, and the rows of an open popup (rebuilt when the number of device rows changes)
+local function render()
+  local any_connected = false
+  for _, d in ipairs(devices) do any_connected = any_connected or d.connected end
+  bluetooth:set({
+    icon = {
+      string = (not powered and glyphs.off) or (any_connected and glyphs.connected) or glyphs.on,
+      color = (not powered and colors.dim) or (any_connected and colors.accent) or colors.fg,
+    },
+  })
+  if not p.is_open then return end
+  if #rows.devices ~= shown_count() then p.rebuild() else fill_rows() end
+end
+
+local function refresh(done)
+  sbar.exec("system_profiler SPBluetoothDataType 2>/dev/null", function(out)
+    local state, list = parse(out)
+    powered, devices = state, sort_by_recent(list)
+    render()
+    if type(done) == "function" then done() end
+  end)
+end
+
+-- connect / disconnect and power changes take a moment; refresh twice
+local function run_then_refresh(cmd)
+  sbar.exec(cmd .. " 2>&1", function(out)
+    out = tostring(out):gsub("%s+$", "")
+    if out ~= "" then
+      sbar.exec("osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title \"Bluetooth\"' -e 'end run' " .. sh_quote(out))
+    end
+    refresh()
+    sbar.delay(3, refresh)
+  end)
+end
+
+function p.build()
   rows = { devices = {} }
   p.row("header", {
     icon = { string = glyphs.on, font = nerd_font },
@@ -223,83 +277,20 @@ local function build()
     label = { string = "Bluetooth Menu…", width = popup_width - 30, align = "left", color = colors.dim },
   })
   menu_row:subscribe("mouse.clicked", function()
-    hide_popup()
+    p.close()
     sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -s 'Control Centre,Bluetooth'")
   end)
-end
 
--- Texts and colors of the rows for the current state
-local function fill_rows()
-  for i, row in ipairs(rows.devices) do
-    local d = devices[i]
-    row:set({
-      icon = { string = glyphs[d.type or ""] or glyphs.other, color = d.connected and colors.accent or colors.dim },
-      label = {
-        string = d.name .. ((d.connected and d.battery) and ("  " .. d.battery .. "%") or ""),
-        color = d.connected and colors.fg or colors.dim,
-      },
-    })
-  end
-  local hidden = math.min(#devices, max_devices) - shown_devices
-  rows.more:set({
-    drawing = powered and hidden > 0,
-    icon = expanded and "−" or "+",
-    label = expanded and "Fewer devices" or ("More devices (" .. hidden .. ")"),
-  })
-  rows.power:set({ label = powered and "Turn Bluetooth Off" or "Turn Bluetooth On" })
-end
-
--- The bar icon, and the rows of an open popup (rebuilt when the number of device rows changes)
-render = function()
-  local any_connected = false
-  for _, d in ipairs(devices) do any_connected = any_connected or d.connected end
-  bluetooth:set({
-    icon = {
-      string = (not powered and glyphs.off) or (any_connected and glyphs.connected) or glyphs.on,
-      color = (not powered and colors.dim) or (any_connected and colors.accent) or colors.fg,
-    },
-  })
-  if not p.is_open then return end
-  if #rows.devices ~= shown_count() then p.rebuild(build) end
   fill_rows()
 end
 
-local function refresh(done)
-  sbar.exec("system_profiler SPBluetoothDataType 2>/dev/null", function(out)
-    local state, list = parse(out)
-    powered, devices = state, sort_by_recent(list)
-    render()
-    if type(done) == "function" then done() end
-  end)
-end
-
--- connect / disconnect and power changes take a moment; refresh twice
-run_then_refresh = function(cmd)
-  sbar.exec(cmd .. " 2>&1", function(out)
-    out = tostring(out):gsub("%s+$", "")
-    if out ~= "" then
-      sbar.exec("osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title \"Bluetooth\"' -e 'end run' " .. sh_quote(out))
-    end
-    refresh()
-    sbar.delay(3, refresh)
-  end)
-end
-
-hide_popup = function()
-  p.close()
-  expanded = false
-end
-
-local function open_popup()
-  if layout.is_left() then sbar.trigger("wifi_hide") end -- same cell: popups would overlap
-  p.open(function()
-    build()
-    fill_rows()
-  end)
-  refresh()
-end
+-- "More devices" is folded again at every opening
 p.on_toggle = function()
-  if p.is_open then hide_popup() else open_popup() end
+  if p.is_open then return p.close() end
+  if layout.is_left() then sbar.trigger("wifi_hide") end -- same cell: popups would overlap
+  expanded = false
+  p.open()
+  refresh()
 end
 
 bluetooth:subscribe({ "routine", "forced" }, refresh)
@@ -315,11 +306,10 @@ bluetooth:subscribe("mouse.clicked", function(env)
   -- left bar: this item covers Wi-Fi's (same cell) and gets its clicks; buttons follow the icons:
   -- left click = Wi-Fi (native menu; with a modifier: details), right click = this popup
   if layout.is_left() and env.BUTTON ~= "right" then
-    hide_popup()
+    p.close()
     local mod = env.MODIFIER or "none"  -- "none" without a modifier key
     sbar.trigger((mod ~= "none" and mod ~= "") and "wifi_details" or "wifi_menu")
     return
   end
   p.on_toggle()
 end)
-bluetooth:subscribe("mouse.exited.global", hide_popup)

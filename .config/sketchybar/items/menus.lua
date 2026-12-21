@@ -10,6 +10,7 @@ local layout = require("helpers.layout")
 local M = {}
 
 local max_items = 15
+local pattern = '/menu\\..*/' -- menu.1 .. menu.N and menu.padding
 local menu_items = {}
 local bracket, menu_padding
 
@@ -31,7 +32,7 @@ local function create()
     })
   end
 
-  bracket = sbar.add("bracket", { '/menu\\..*/' }, {
+  bracket = sbar.add("bracket", { pattern }, {
     background = { color = colors.bg1 }
   })
 
@@ -44,19 +45,19 @@ end
 
 local function destroy()
   sbar.remove(bracket.name)
-  sbar.remove('/menu\\..*/')
-  menu_items, bracket, menu_padding = {}, nil, nil
+  sbar.remove(pattern)
 end
 
 -- Items added after the load come last in the bar's order (right of the spaces), but the row
 -- belongs right of front_app. SbarLua has no move command, so the CLI moves them.
-local function move_cmd()
-  local cmd, prev = "sketchybar", "front_app"
+local move_cmd = "sketchybar"
+do
+  local prev = "front_app"
   for i = 1, max_items do
-    cmd = cmd .. " --move menu." .. i .. " after " .. prev
+    move_cmd = move_cmd .. " --move menu." .. i .. " after " .. prev
     prev = "menu." .. i
   end
-  return cmd .. " --move menu.padding after " .. prev
+  move_cmd = move_cmd .. " --move menu.padding after " .. prev
 end
 
 -- The space before the first menu goes into front_app's padding_right (outside the
@@ -82,7 +83,7 @@ local function update_menus()
   local gen = menus_gen
   sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -L", function(menus)
     if gen ~= menus_gen then return end
-    sbar.set('/menu\\..*/', { drawing = false })
+    sbar.set(pattern, { drawing = false })
     menu_padding:set({ drawing = true })
     local cursor = row_start()
     local first = true
@@ -141,7 +142,7 @@ function M.toggle()
   shown = true
   create()
   sbar.set("front_app", { label = { drawing = false } })
-  sbar.exec(move_cmd(), function()
+  sbar.exec(move_cmd, function()
     if not shown then return end
     placed = true
     update_menus()

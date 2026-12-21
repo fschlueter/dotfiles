@@ -102,7 +102,7 @@ local function detail_row(name, title, cmd, max_chars)
   sbar.exec(cmd, p.live(function(result) row:set({ label = result }) end))
 end
 
-local function build()
+function p.build()
   p.row("header", {
     icon = {
       font = {
@@ -136,13 +136,12 @@ end
 
 local function on_click(env)
   if env.BUTTON == "right" then
-    p.toggle(build)
+    p.toggle()
   else
     p.close()
     sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -s 'Control Centre,WiFi'")
   end
 end
-p.on_toggle = function() p.toggle(build) end
 
 -- Icon: off (slash, dim), on but not connected (slash, red), connected colored by signal level
 -- (LEVEL from the helper: 4 >= -55 dBm, 3 >= -67, 2 >= -75, 1 below).
@@ -162,7 +161,6 @@ wifi:subscribe("wifi_state", function(env)
 end)
 
 wifi:subscribe("mouse.clicked", on_click)
-wifi:subscribe("mouse.exited.global", p.close)
 -- Left bar: Bluetooth lies over this item and gets its clicks (items/widgets/bluetooth.lua) and
 -- forwards its left clicks here: plain = native Wi-Fi menu, with a modifier = details.
 sbar.add("event", "wifi_details")

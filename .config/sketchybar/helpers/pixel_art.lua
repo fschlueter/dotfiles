@@ -66,8 +66,10 @@ function M.write_png(path, rows, palette)
   return true
 end
 
+M.size = 18 -- pt: 12 px art at scale 1.5
+
 -- Icon properties showing the PNG at `path` in a popup row; the gap to the
--- label is width - padding_left - 18 (12 px art at scale 1.5).
+-- label is width - padding_left - M.size.
 function M.icon(path)
   return {
     string = "",

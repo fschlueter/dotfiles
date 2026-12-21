@@ -56,7 +56,7 @@ local function refresh_modes()
   end))
 end
 
-local function build()
+function p.build()
   local remaining_time = p.row("remaining", {
     icon = { drawing = false },
     label = {
@@ -69,18 +69,7 @@ local function build()
     background = row_background,
   })
 
-  p.row("separator", {
-    width = popup_width,
-    icon = { drawing = false },
-    label = { drawing = false },
-    background = {
-      drawing = true,
-      height = 1,
-      color = colors.dim,
-      border_width = 0,
-      corner_radius = 0,
-    },
-  })
+  p.separator(popup_width)
 
   for _, mode in ipairs(modes) do
     local row = p.row("mode." .. mode.value, {
@@ -180,11 +169,9 @@ battery:subscribe({"routine", "power_source_change", "system_woke"}, function(en
   end)
 end)
 
-p.on_toggle = function() p.toggle(build) end
-battery:subscribe("mouse.clicked", p.on_toggle)
-battery:subscribe("mouse.exited.global", p.close)
+battery:subscribe("mouse.clicked", p.toggle)
 
-local bracket = layout.top_only("bracket", "widgets.battery.bracket", { battery.name }, {
+layout.top_only("bracket", "widgets.battery.bracket", { battery.name }, {
   background = { color = colors.bg1 }
 })
 
@@ -193,7 +180,6 @@ local padding = sbar.add("item", "widgets.battery.padding", { position = "right"
 -- left: own bg1 cell, icon above the percentage (cell()), both larger and further apart
 -- than cell()'s defaults; top: bg1 bracket
 layout.on(function(left)
-  bracket(left)
   padding:set({ width = left and settings.group_paddings or 1 }) -- top: gap to the next background: 10 pt
   local icon_font = { style = settings.font.style_map["Regular"], size = left and 22.0 or 19.0 }
   local label_font = { family = settings.font.numbers, style = settings.font.style_map["Semibold"],

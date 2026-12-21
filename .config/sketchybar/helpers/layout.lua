@@ -6,7 +6,7 @@
 -- An applier must set every property it sets for one layout also for the other (to that
 -- layout's value or the default), or the value sticks after a switch. Check a change with
 -- tools/item_diff.sh: a fresh load in a layout and a switch to it must dump the same.
--- Items only one layout shows are added and removed by an applier (top_only()), not hidden:
+-- Items only the top layout shows are added and removed (top_only()), not hidden:
 -- sketchybar keeps a window for every item, hidden or not (README, Known limits).
 local settings = require("settings")
 
@@ -45,28 +45,28 @@ function M.top_cell()
   }
 end
 
--- fn(left) runs now and on every switch. Items it adds belong to one layout (it removes them
--- for the other), so they are not tracked for the layout defaults.
+-- fn(left) runs now and on every switch
 function M.on(fn)
   M.appliers[#M.appliers + 1] = fn
-  local was = recording
-  recording = false
   fn(is_left())
-  recording = was
 end
 
--- An item only the top layout has (brackets: they don't work on the left bar). Returns
--- sync(left) for an applier: it adds the item for top and removes it for left.
+-- An item only the top layout has (brackets: they don't work on the left bar): added for top,
+-- removed for left, now and on every switch. Not tracked for the layout defaults (it gets the
+-- top's when added).
 function M.top_only(kind, name, ...)
   local args, exists = table.pack(...), false
-  return function(left)
+  M.on(function(left)
     if left and exists then
       sbar.remove(name)
     elseif not left and not exists then
+      local was = recording
+      recording = false
       sbar.add(kind, name, table.unpack(args, 1, args.n))
+      recording = was
     end
     exists = not left
-  end
+  end)
 end
 
 -- Layout-dependent defaults: fn(left) returns { y_offset = n, background = { height = n } }.

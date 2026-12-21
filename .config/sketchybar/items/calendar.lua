@@ -21,7 +21,7 @@ local cal = sbar.add("item", "calendar", {
   },
 })
 -- Top: double border for calendar using a single item bracket
-local bracket = layout.top_only("bracket", "calendar.bracket", { cal.name }, {
+layout.top_only("bracket", "calendar.bracket", { cal.name }, {
   background = {
     color = colors.transparent,
     height = 28,
@@ -38,7 +38,6 @@ local function text(left)
 end
 
 layout.on(function(left)
-  bracket(left)
   if left then
     pad_before:set({ width = settings.group_paddings })
     pad_after:set({ width = settings.group_paddings + 1 }) -- taller cell: same gap as the others

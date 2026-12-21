@@ -168,7 +168,7 @@ return function(cal)
     end))
   end
 
-  local function build()
+  function p.build()
     map = p.row("map", {
       width = row_width,
       icon = { drawing = false },
@@ -210,18 +210,7 @@ return function(cal)
       }))
     end
 
-    p.row("separator", {
-      width = row_width,
-      icon = { drawing = false },
-      label = { drawing = false },
-      background = {
-        drawing = true,
-        height = 1,
-        color = colors.dim,
-        border_width = 0,
-        corner_radius = 0,
-      },
-    })
+    p.separator(row_width)
 
     p.row("events.header", row_props({
       icon = {
@@ -242,10 +231,7 @@ return function(cal)
   end
 
   render_map(show_map) -- at load, so the first opening has a map
-  p.on_toggle = function() p.toggle(build) end
-
-  cal:subscribe("mouse.clicked", p.on_toggle)
-  cal:subscribe("mouse.exited.global", p.close)
+  cal:subscribe("mouse.clicked", p.toggle)
   -- keeps clocks and day/night current while the popup is open; the caller
   -- runs it from its own routine handler (a second cal:subscribe("routine")
   -- would replace that handler)

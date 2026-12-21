@@ -23,7 +23,7 @@ local amphetamine = sbar.add("item", "widgets.amphetamine", {
   popup = { align = "center", height = 26 }, -- row height
 })
 
-local bracket = layout.top_only("bracket", "widgets.amphetamine.bracket", { amphetamine.name }, {
+layout.top_only("bracket", "widgets.amphetamine.bracket", { amphetamine.name }, {
   background = { color = colors.bg1 }
 })
 
@@ -119,22 +119,14 @@ local art = {
   },
 }
 
--- PNG of `art[name]` (written once per load); inactive = all dim
-local written = {}
-local function icon(name, inactive)
-  local path = pixel_art.dir .. "/amphetamine_" .. name .. (inactive and "_off" or "") .. ".png"
-  if not written[path] then
-    pixel_art.write_png(path, art[name], {
-      ["#"] = inactive and colors.dim or colors.fg,
-      ["+"] = inactive and colors.dim or colors.accent,
-    })
-    written[path] = true
-  end
-  return path
+-- PNGs of the art, written at load: png[name] in the theme's colors, png_off[name] all dim
+local png, png_off = {}, {}
+for name, rows in pairs(art) do
+  png[name] = pixel_art.dir .. "/amphetamine_" .. name .. ".png"
+  png_off[name] = pixel_art.dir .. "/amphetamine_" .. name .. "_off.png"
+  pixel_art.write_png(png[name], rows, { ["#"] = colors.fg, ["+"] = colors.accent })
+  pixel_art.write_png(png_off[name], rows, { ["#"] = colors.dim, ["+"] = colors.dim })
 end
-
-local cup_on, cup_off = icon("cup"), icon("cup", true)
-local stop_on, stop_off = icon("stop"), icon("stop", true)
 
 local session_active = false
 local countdown = nil  -- "H:MM" left of a timed session
@@ -142,31 +134,16 @@ local status_text = "…" -- the popup's status row
 
 -- The bar item for the state and the layout: the cup centred in icon_width, the countdown
 -- right of it. Left: both fill the cell, so its background spans it (it ends with the content).
-local art_size = 18 -- pt: 12 px art at scale 1.5
-local drawn        -- state last drawn: redrawn only when it changes
 local function draw()
   local left = layout.is_left()
-  local key = table.concat({ tostring(left), tostring(session_active), countdown or "" }, "|")
-  if key == drawn then return end
-  drawn = key
   local icon_width = left and (countdown and 24 or settings.cell_width) or 30
   amphetamine:set({
-    icon = {
-      string = "",
+    icon = layout.merge(pixel_art.icon((session_active and png or png_off).cup), {
       width = icon_width,
       padding_left = 0,
       padding_right = 0,
-      background = {
-        color = colors.transparent,
-        image = {
-          string = session_active and cup_on or cup_off,
-          scale = 1.5,
-          padding_left = (icon_width - art_size) // 2,
-          corner_radius = 0,
-          border_width = 0,
-        },
-      },
-    },
+      background = { image = { padding_left = (icon_width - pixel_art.size) // 2 } },
+    }),
     label = {
       string = countdown or "",
       drawing = countdown ~= nil,
@@ -181,7 +158,6 @@ end
 
 -- Left: own bg1 cell. Top: bg1 bracket.
 layout.on(function(left)
-  bracket(left)
   padding:set({ width = left and settings.group_paddings or 6 }) -- top: gap to the next background: 10 pt
   amphetamine:set({
     padding_left = left and 5 or 4, -- left: default item padding, as the other cells
@@ -202,18 +178,13 @@ local refresh             -- defined below
 
 local function add_row(name, art_name, label, on_click)
   local row = p.row(name, {
-    icon = pixel_art.icon(icon(art_name)),
+    icon = pixel_art.icon(png[art_name]),
     label = { string = label, color = colors.fg, padding_right = 14 },
     background = { color = colors.transparent, height = 26, border_width = 0 },
   })
   if on_click then
     row:subscribe("mouse.clicked", on_click)
-    row:subscribe("mouse.entered", function()
-      row:set({ background = { color = colors.bg2 } })
-    end)
-    row:subscribe("mouse.exited", function()
-      row:set({ background = { color = colors.transparent } })
-    end)
+    p.hover(row)
   end
   return row
 end
@@ -221,11 +192,11 @@ end
 local function draw_rows()
   if not p.is_open then return end
   status_row:set({
-    icon = { background = { image = { string = session_active and cup_on or cup_off } } },
+    icon = { background = { image = { string = (session_active and png or png_off).cup } } },
     label = { string = status_text },
   })
   end_row:set({
-    icon = { background = { image = { string = session_active and stop_on or stop_off } } },
+    icon = { background = { image = { string = (session_active and png or png_off).stop } } },
     label = { color = session_active and colors.fg or colors.dim },
   })
 end
@@ -237,7 +208,7 @@ local function start(minutes)
   end
 end
 
-local function build()
+function p.build()
   status_row = add_row("status", "cup", status_text)
   status_row:set({ label = { color = colors.dim } })
   add_row("start.0", "indefinite", "Start: indefinitely", start(0))
@@ -255,27 +226,27 @@ local function build()
   draw_rows()
 end
 
--- "on 5400" -> "1:30 h left"; 0 seconds = indefinite session; negative =
--- session until a trigger, app or date ends it (no countdown)
+-- Status text, session active, time left ("H:MM", timed sessions only) from the status output:
+-- "on 5400" -> 1:30 left; 0 seconds = indefinite session; negative = session until a trigger,
+-- app or date ends it (no countdown)
 local function describe(out)
   out = tostring(out):gsub("%s+$", "")
   if out == "off" then return "No session", false end
   if out == "not running" then return "Amphetamine not running", false end
   local seconds = tonumber(out:match("^on (%-?%d+)"))
   if not seconds then return out, false end
-  if seconds == 0 then return "Session: indefinite", true, 0 end
-  if seconds < 0 then return "Session: until trigger/app/date", true, seconds end
-  return string.format("Session: %d:%02d h left", seconds // 3600, seconds % 3600 // 60), true,
-         seconds
+  if seconds == 0 then return "Session: indefinite", true end
+  if seconds < 0 then return "Session: until trigger/app/date", true end
+  local left = string.format("%d:%02d", seconds // 3600, seconds % 3600 // 60)
+  return "Session: " .. left .. " h left", true, left
 end
 
 refresh = function()
   sbar.exec(control .. " status 2>&1", function(out)
-    local text, active, seconds = describe(out)
-    session_active, status_text = active, text
-    countdown = (active and (seconds or 0) > 0)
-      and string.format("%d:%02d", seconds // 3600, seconds % 3600 // 60) or nil
-    draw()
+    local text, active, left = describe(out)
+    local changed = active ~= session_active or left ~= countdown
+    session_active, countdown, status_text = active, left, text
+    if changed then draw() end
     draw_rows()
   end)
 end
@@ -284,7 +255,7 @@ amphetamine:subscribe({ "routine", "forced" }, refresh)
 
 p.on_toggle = function()
   if not p.is_open then refresh() end
-  p.toggle(build)
+  p.toggle()
 end
 amphetamine:subscribe("mouse.clicked", function(env)
   if env.BUTTON == "right" then
@@ -294,6 +265,5 @@ amphetamine:subscribe("mouse.clicked", function(env)
   end
   p.on_toggle()
 end)
-amphetamine:subscribe("mouse.exited.global", p.close)
 
 refresh()

@@ -26,7 +26,7 @@
     re-applies the layout defaults (`default.lua`) and the appliers each item file registers
     with `layout.on(fn(left))`. Most items serve both layouts (the load and network graphs are
     one item per graph, `helpers/graph_style.lua`); the top bar's brackets are added and removed
-    by the appliers (`layout.top_only`), not hidden (see Known limits, item count). An applier
+    on a switch (`layout.top_only`), not hidden (see Known limits, item count). An applier
     must set every property it sets for one layout also for the other; check with
     `tools/item_diff.sh`: a fresh load in a layout (`echo top > layout`, `tools/reload.sh`) and a
     switch to it (`sketchybar --trigger layout_switch LAYOUT=top`) must dump the same, apart
@@ -40,10 +40,11 @@
   `colors.lua` maps roles (`fg`, `dim`, `accent`, alert levels, `blue`, `bg1`, `bg2`, `bar`,
   `popup`) to ANSI slots. Items use roles, never hex. `theme_watch.lua` reloads on theme changes.
 - **Popups** close when the mouse leaves item and popup (`mouse.exited.global`). Their rows
-  exist only while the popup is open (`helpers/popup.lua`; volume and spaces have their own
+  exist only while the popup is open (`helpers/popup.lua`; the spaces' window list has its own
   code for it). From the shell: `sketchybar --trigger popup_toggle ITEM=<item>` toggles the
-  popup of `apple`, `calendar`, `widgets.battery`, `widgets.wifi`, `widgets.bluetooth` or
-  `widgets.amphetamine`; `sketchybar --trigger swap_menus_and_spaces` the top bar's menu row.
+  popup of `apple`, `calendar`, `widgets.battery`, `widgets.volume`, `widgets.wifi`,
+  `widgets.bluetooth` or `widgets.amphetamine`; `sketchybar --trigger swap_menus_and_spaces`
+  the top bar's menu row.
 - **Helpers** (built into gitignored `bin/` on every load): `menus` (`-l`/`-L` list the front app's
   menus, `-s N|owner,name` clicks a menu or menu bar extra; since macOS 26 third-party extras
   are `Control Centre,<name>` and are found by position in the other apps), event providers `cpu_load`,

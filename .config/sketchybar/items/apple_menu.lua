@@ -143,15 +143,6 @@ do
   end
 end
 
-local function hover(row)
-  row:subscribe("mouse.entered", function(_)
-    row:set({ background = { color = colors.bg2 } })
-  end)
-  row:subscribe("mouse.exited", function(_)
-    row:set({ background = { color = colors.transparent } })
-  end)
-end
-
 -- Adds a row to the popup p: pixel-art icon (PNG at `path`), label; a click closes the popup
 -- and runs `cmd`. Returns the item.
 local function add_entry(p, id, path, label, cmd, label_color, hidden)
@@ -165,7 +156,7 @@ local function add_entry(p, id, path, label, cmd, label_color, hidden)
     p.close()
     sbar.exec(cmd)
   end)
-  hover(entry)
+  p.hover(entry)
   return entry
 end
 
@@ -191,7 +182,7 @@ local function add_themes(p)
     header:set({ icon = { string = open and "􀆈" or "􀆊" } })
     for _, row in ipairs(rows) do row:set({ drawing = open }) end
   end)
-  hover(header)
+  p.hover(header)
 end
 
 -- Turns `apple` (the logo item) into the menu's anchor:
@@ -200,23 +191,21 @@ function M.attach(apple)
   apple:set({ popup = { align = "left" } })
   local p = popup(apple)
 
-  local function build()
+  function p.build()
     for _, e in ipairs(entries) do
       add_entry(p, e[1], icon_dir .. "/" .. e[1] .. ".png", e[2], e[3])
     end
     add_themes(p)
   end
-  p.on_toggle = function() p.toggle(build) end
 
   apple:subscribe("mouse.clicked", function(env)
     if env.BUTTON == "right" then
       p.close()
       sbar.exec("$CONFIG_DIR/layout.sh toggle")
     else
-      p.toggle(build)
+      p.toggle()
     end
   end)
-  apple:subscribe("mouse.exited.global", p.close)
 end
 
 return M

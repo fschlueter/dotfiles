@@ -3,6 +3,7 @@ local settings = require("settings")
 local layout = require("helpers.layout")
 local app_icons = require("helpers.app_icons")
 local front_app_name = require("helpers.front_app_name")
+local menus = require("items.menus")
 
 -- Icon of the focused app with an accent underline.
 -- Top: icon + name; the underline is the item background (2 px, below icon + name); left click
@@ -93,16 +94,14 @@ end
 front_app:subscribe("front_app_switched", function(env)
   current_app = env.INFO
   update()
-  require("items.menus").app_switched() -- (required after this file: items/init.lua)
+  menus.app_switched()
 end)
 front_app:subscribe("front_window_changed", function()
   if current_app then update() end
 end)
 -- top: swaps the name with the app's menu row (also from the shell, by --trigger)
 sbar.add("event", "swap_menus_and_spaces")
-front_app:subscribe("swap_menus_and_spaces", function()
-  require("items.menus").toggle()
-end)
+front_app:subscribe("swap_menus_and_spaces", menus.toggle)
 
 front_app:subscribe("mouse.clicked", function(env)
   if layout.is_left() or env.BUTTON == "right" then
