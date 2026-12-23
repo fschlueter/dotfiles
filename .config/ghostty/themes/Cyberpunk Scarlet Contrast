@@ -1,0 +1,31 @@
+# Ghostty's bundled Cyberpunk Scarlet Protocol; only slots 0 and 8, the cursor text and the selection differ
+# (bundled values in the comments). See Matrix Contrast for what uses each slot.
+
+# 0: raised, was the same as the background (herdr's active sidebar row, sketchybar's cells); bundled: #101116
+palette = 0 = #23252f
+palette = 1 = #ff0051
+palette = 2 = #01dc84
+palette = 3 = #faf945
+palette = 4 = #0271b6
+# 5 magenta: herdr accent, window borders
+palette = 5 = #c930c7
+palette = 6 = #00c5c7
+palette = 7 = #c7c7c7
+# 8: brighter, for zsh-autosuggestions and sketchybar's muted text; bundled: #686868
+palette = 8 = #8a8a8a
+palette = 9 = #ff6e67
+palette = 10 = #60fa68
+palette = 11 = #fffc67
+palette = 12 = #6871ff
+palette = 13 = #bd35ec
+palette = 14 = #60fdff
+palette = 15 = #ffffff
+
+background = #101116
+foreground = #e41951
+cursor-color = #76ff9f
+# bundled: #a6a6a6
+cursor-text = #101116
+# Dark, as sketchybar draws the foreground color on it (raised cells); bundled: #c1deff with text #000000
+selection-background = #3a1626
+selection-foreground = #ffffff
