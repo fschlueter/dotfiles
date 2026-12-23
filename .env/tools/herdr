@@ -6,7 +6,8 @@
 # Key bindings (prefix = ctrl+s; defaults unless noted, full list in config.toml):
 #   prefix+?          help                 prefix+s          settings
 #   prefix+q          detach               prefix+shift+r    reload config
-#   prefix+w          workspace picker     prefix+g          goto
+#   prefix+w          sticky navigation until Esc (custom; plugins/sticky-nav)
+#   prefix+a          workspace picker (moved)                prefix+g  goto
 #   prefix+shift+n    new workspace        prefix+shift+g    new worktree
 #   prefix+shift+w    rename workspace     prefix+shift+d    close workspace
 #   prefix+shift+1..9 workspace N (custom)

@@ -92,7 +92,7 @@ prefix = "ctrl+s"
 # detach = "prefix+q"
 # reload_config = "prefix+shift+r"
 open_notification_target = "prefix+shift+o"  # prefix+o: herdr-nvim file picker
-# workspace_picker = "prefix+w"
+workspace_picker = "prefix+a"  # prefix+w: sticky navigation (plugins/sticky-nav)
 # goto = "prefix+g"
 # new_workspace = "prefix+shift+n"
 # new_worktree = "prefix+shift+g"
@@ -459,6 +459,15 @@ rows = [
 
 # ── Plugin keybindings ────────────────────────────────────────
 # (custom-command syntax: see [keys] section above)
+
+# Stays open until Esc: hjkl/arrows pane, n/p/1..9 tab, J/K workspace, v/- split, z zoom
+[[keys.command]]
+key = "prefix+w"
+type = "popup"
+command = "/usr/bin/python3 ~/.config/herdr/plugins/sticky-nav/nav.py"
+width = 28
+height = 10
+description = "sticky navigation (Esc leaves)"
 
 [[keys.command]]
 key = "prefix+f"
