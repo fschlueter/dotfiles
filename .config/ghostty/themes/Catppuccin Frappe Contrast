@@ -1,0 +1,32 @@
+# Ghostty's bundled Catppuccin Frappe; only slots 0, 8, 12 and the selection differ (bundled values in the comments).
+# See Matrix Contrast for what uses each slot.
+
+# 0: darker than the selection, for sketchybar's cells and the dark text on prompt segments; bundled: #51576d
+palette = 0 = #414559
+palette = 1 = #e78284
+palette = 2 = #a6d189
+palette = 3 = #e5c890
+palette = 4 = #8caaee
+# 5 magenta (pink): herdr accent, window borders
+palette = 5 = #f4b8e4
+palette = 6 = #81c8be
+palette = 7 = #b5bfe2
+# 8: brighter, for zsh-autosuggestions and sketchybar's muted text; bundled: #626880
+palette = 8 = #949cbb
+palette = 9 = #eda0a2
+palette = 10 = #b9dba2
+palette = 11 = #ecd7ae
+# 12 bright blue (Catppuccin's peach here): Claude Code's permission/suggestion color; the bundled light blue
+# hardly differs from the default text; bundled: #adc2f3
+palette = 12 = #ef9f76
+palette = 13 = #f38ed8
+palette = 14 = #98d2ca
+palette = 15 = #a5adce
+
+background = #303446
+foreground = #c6d0f5
+cursor-color = #f2d5cf
+cursor-text = #303446
+# Dark, as sketchybar draws light text on it (raised cells); bundled: #f2d5cf with text #303446
+selection-background = #51576d
+selection-foreground = #c6d0f5
