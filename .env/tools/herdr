@@ -75,16 +75,29 @@ function herdr() {
 # GitHub plugins wanted on every host (herdr plugins run on the server side, so remote hosts need their own copy)
 _herdr_plugins="ChmaraX/herdr-gitview ChmaraX/herdr-nvim furkankly/zoetrope/herdr-plugin persiyanov/herdr-reviewr"
 
-# Usage: herdr-plugins-sync. Installs the plugins above that are missing here (herdr asks before each install).
+# My own plugins, in ~/.config/herdr/plugins/<name> (linked from this repo), with the id felix.<name>
+_herdr_own_plugins="sticky-nav tab-count"
+
+# Usage: herdr-plugins-sync. Installs the GitHub plugins above that are missing here (herdr asks before each
+# install) and registers my own ones.
 function herdr-plugins-sync() {
 	dot_have herdr || dot_install_herdr || return
-	local installed repo
+	local installed repo name
 	installed="$(command herdr plugin list 2>/dev/null)"
 	for repo in $_herdr_plugins; do
 		if [[ $installed == *"github:$repo@"* ]]; then
 			echo "ok: $repo"
 		else
 			command herdr plugin install "$repo" || echo "failed: $repo" >&2
+		fi
+	done
+	for name in $_herdr_own_plugins; do
+		if [[ $installed == *"- felix.$name "* ]]; then
+			echo "ok: felix.$name"
+		elif command herdr plugin link "$HOME/.config/herdr/plugins/$name" >/dev/null; then
+			echo "linked: felix.$name"
+		else
+			echo "failed: felix.$name" >&2
 		fi
 	done
 }

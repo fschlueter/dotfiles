@@ -1,0 +1,15 @@
+id = "felix.sticky-nav"
+name = "Sticky navigation"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Popup that keeps taking navigation keys until Esc"
+platforms = ["macos", "linux"]
+
+# Opened by a popup key binding in config.toml; nav.py reopens it through this entry.
+[[panes]]
+id = "nav"
+title = "nav"
+placement = "popup"
+width = 28
+height = 10
+command = ["/usr/bin/python3", "nav.py"]

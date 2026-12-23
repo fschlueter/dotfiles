@@ -33,7 +33,7 @@ Code should work on macOS and Linux; gate OS-specific parts with `$OSTYPE`. Host
 
 What follows the palette:
 
-- **herdr UI**: `[theme] name = "terminal"` in `.config/herdr/config.toml`; reload with `herdr server reload-config`. `~/.config/herdr/` is a real directory holding herdr's runtime state (sessions, sockets, logs); only the files inside it are linked.
+- **herdr UI**: `[theme] name = "terminal"` in `.config/herdr/config.toml`; reload with `herdr server reload-config`. `~/.config/herdr/` is a real directory holding herdr's runtime state (sessions, sockets, logs); only the files inside it and my plugins (`plugins/<name>/`) are linked.
 - **oh-my-posh**: one ANSI `[palette]` in `.config/ohmyposh/omp.toml` (no picker of its own), hues set to the closest Matrix Contrast slots. Because the slots were picked for Matrix Contrast's repurposed hues, standard palettes shift some meanings (dirty git red, errors gold).
   - Open a new shell to see config changes. Segments use purpose-named aliases (`p:git-foreground`, ...) that resolve to the palette's `hue-*` colors. ANSI names cannot be shaded (darken/lighten, gradients).
   - Nerd Font glyphs are invisible private-use chars, so string matching on them fails: edit with Python regex or write `\uXXXX`/`\U000XXXXX` in double-quoted TOML strings (single-quoted TOML strings are literal, `\n` needs double quotes).

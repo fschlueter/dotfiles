@@ -1,0 +1,25 @@
+id = "felix.tab-count"
+name = "Tab count"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Reports each workspace's tab count as the sidebar token $tabs"
+
+# Token metadata is not restored after a server restart, so report once at startup too.
+[[startup]]
+command = ["bash", "report.sh"]
+
+[[events]]
+on = "tab.created"
+command = ["bash", "report.sh"]
+
+[[events]]
+on = "tab.closed"
+command = ["bash", "report.sh"]
+
+[[events]]
+on = "tab.moved"
+command = ["bash", "report.sh"]
+
+[[events]]
+on = "workspace.created"
+command = ["bash", "report.sh"]
