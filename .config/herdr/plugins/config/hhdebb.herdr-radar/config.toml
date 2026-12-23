@@ -3,3 +3,7 @@ follow_appearance = false
 hide_after_minutes = 720
 # No blank row between workspace groups in the Agents panel
 group_gap = false
+# Instead: a line after each group title, up to this column (sidebar is 29 wide).
+# The title colour is `$group` in ~/.config/herdr/config.toml. After a change here:
+# herdr plugin action invoke hhdebb.herdr-radar.state-restart
+group_line = 25
