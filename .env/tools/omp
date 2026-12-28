@@ -20,7 +20,7 @@ dot_install_omp() {
 if ! command -v oh-my-posh >/dev/null && [[ ${DOTFILES_AUTO_INSTALL-1} != 0 ]]; then
     if [[ "$OSTYPE" == darwin* ]]; then
         echo "oh-my-posh not found, installing ..."
-        brew install jandedobbeleer/oh-my-posh/oh-my-posh
+        brew install oh-my-posh
     else
         dot_install_omp
     fi
