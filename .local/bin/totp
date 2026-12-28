@@ -1,0 +1,41 @@
+#!/usr/bin/env expect
+
+# by J.v.S https://gitlab.desy.de/jakob.van.santen/mfa-wrapper
+# inspired by https://github.com/JonasAlfredsson/gateway_jumper
+
+# Helper function to print an informative message to the user.
+proc print { MSG } {
+    send_user "\n** ${MSG}\n"
+}
+
+# Helper function for printing an error message in red and then exiting.
+proc err_print { MSG } {
+    send_user "\n\033\[1;31m** ${MSG}\033\[0;0m\n"
+    exit 1
+}
+
+set f [open "~/.ssh/mfa.desy.de"]
+set token [string trim [read $f]]
+close $f
+
+eval spawn $argv
+print "waiting for OTP prompt"
+
+expect {
+    timeout { print "No OTP prompt, returning to interactive mode" }
+    eof { err_print "Received unexpected EOF" }
+    "*Password:" {
+        # Kick any normal password prompts back to the user
+        interact \r return
+        send \r
+        exp_continue
+    }
+    "*OTP(mfa.desy.de):" {
+        # Get the most current TOTP challenge response code.
+        set otp [exec oathtool --totp -b -d 6 -s 30 ${token}]
+        print "sending OTP"
+        send -- "${otp}\r\n"
+    }
+}
+
+interact
