@@ -1,5 +1,5 @@
 follow_appearance = false
-# Fold idle sessions older than 12h per workspace (fork feature, ~/software/herdr-radar)
+# Fold idle sessions older than 12h per workspace (fork feature, plugins/herdr-radar)
 hide_after_minutes = 720
 # No blank row between workspace groups in the Agents panel
 group_gap = false

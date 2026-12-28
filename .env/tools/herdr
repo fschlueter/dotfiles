@@ -76,14 +76,22 @@ function herdr() {
 # GitHub plugins wanted on every host (herdr plugins run on the server side, so remote hosts need their own copy)
 _herdr_plugins="ChmaraX/herdr-nvim furkankly/zoetrope/herdr-plugin jeffarese/herdr-bar persiyanov/herdr-reviewr"
 
-# My own plugins, in ~/.config/herdr/plugins/<name> (linked from this repo), with the id felix.<name>
-_herdr_own_plugins="sticky-nav tab-count"
+# My own plugins by id, in ~/.config/herdr/plugins/<part after the dot> (linked from this repo).
+# herdr-radar is my fork, a git submodule (README, herdr-radar).
+_herdr_own_plugins="felix.sticky-nav felix.tab-count hhdebb.herdr-radar"
+
+function _herdr_node_ok() {
+	local v
+	dot_have node && v="$(node --version 2>/dev/null)" || return 1
+	v="${v#v}"
+	[[ ${v%%.*} -ge 18 ]]
+}
 
 # Usage: herdr-plugins-sync. Installs the GitHub plugins above that are missing here (herdr asks before each
 # install) and registers my own ones.
 function herdr-plugins-sync() {
 	dot_have herdr || dot_install_herdr || return
-	local installed repo name
+	local installed repo id dir linked
 	installed="$(command herdr plugin list 2>/dev/null)"
 	for repo in $_herdr_plugins; do
 		if [[ $installed == *"github:$repo@"* ]]; then
@@ -92,13 +100,26 @@ function herdr-plugins-sync() {
 			command herdr plugin install "$repo" || echo "failed: $repo" >&2
 		fi
 	done
-	for name in $_herdr_own_plugins; do
-		if [[ $installed == *"- felix.$name "* ]]; then
-			echo "ok: felix.$name"
-		elif command herdr plugin link "$HOME/.config/herdr/plugins/$name" >/dev/null; then
-			echo "linked: felix.$name"
+	for id in $_herdr_own_plugins; do
+		dir="$HOME/.config/herdr/plugins/${id#*.}"
+		if [[ ! -f $dir/herdr-plugin.toml ]]; then
+			echo "missing: $id ($dir is empty; run ~/.dotfiles/install.sh)" >&2
+			continue
+		fi
+		dir="$(builtin cd "$dir" && pwd -P)"
+		# "- <id> (<name>) enabled [local:<path>]", also "[local:<path>; 1 warning(s)]"
+		linked="$(printf '%s\n' "$installed" | sed -n "s/^- $id .*\[local:\([^];]*\).*/\1/p")"
+		if [[ $linked == "$dir" ]]; then
+			echo "ok: $id"
+		elif [[ $installed == *"- $id "* ]]; then
+			echo "elsewhere: $id is installed from ${linked:-GitHub}, not $dir;" \
+				"to switch: herdr plugin unlink $id && herdr-plugins-sync" >&2
+		elif [[ $id == hhdebb.herdr-radar ]] && ! _herdr_node_ok; then
+			echo "skipped: $id needs Node.js 18 or newer" >&2
+		elif command herdr plugin link "$dir" >/dev/null; then
+			echo "linked: $id"
 		else
-			echo "failed: felix.$name" >&2
+			echo "failed: $id" >&2
 		fi
 	done
 }
