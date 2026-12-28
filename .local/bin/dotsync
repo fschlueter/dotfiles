@@ -27,7 +27,8 @@ for r in "${REPOS[@]}"; do
     case "$mode" in
         push)
             [[ -n $dirty ]] && printf 'uncommitted (not pushed):\n%s\n' "$dirty"
-            if ! git -C "$r" push; then
+            # check: refuse while a submodule commit (herdr-radar) is not on its own remote yet
+            if ! git -C "$r" push --recurse-submodules=check; then
                 echo "push failed; if the remote has new commits, run 'dotsync pull' first" >&2
                 fail=1
             fi
