@@ -10,3 +10,7 @@
 [submodule ".zsh/plugins/zsh-history-substring-search"]
 	path = .zsh/plugins/zsh-history-substring-search
 	url = https://github.com/zsh-users/zsh-history-substring-search
+[submodule ".config/herdr/plugins/herdr-radar"]
+	path = .config/herdr/plugins/herdr-radar
+	url = https://github.com/fschlueter/herdr-radar
+	branch = hide-old
