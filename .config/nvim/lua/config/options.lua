@@ -12,7 +12,7 @@ vim.opt.guicursor =
 vim.g.autoformat = false -- LazyVim: no format on save (toggle per buffer with <leader>uf)
 
 vim.o.autoread = true
-vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
+vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold", "InsertEnter" }, {
   command = "checktime",
 })
 -- Save on focus loss so external tools (e.g. Claude Code) see current content; no ! to keep the conflict warning
