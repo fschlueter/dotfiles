@@ -9,6 +9,8 @@ return {
     -- Enter is a plain newline; accept with <C-y> (LazyVim's <Tab> still jumps snippets / accepts AI text)
     keymap = {
       preset = "default",
+      -- Menu open: accept the selected (else first) entry; closed: open it
+      ["<C-space>"] = { "select_and_accept", "show" },
     },
     completion = {
       menu = {
