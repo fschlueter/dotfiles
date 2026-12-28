@@ -436,7 +436,9 @@ rows = [
     { token = "$space_idle", fg = "#6e738d", bold = false, dim = false },
     { token = "$space_unknown", fg = "#907aa9", bold = false, dim = false },
     { token = "$space_none", fg = "#9a9eb3", bold = false, dim = false },
-    { token = "$space_label", fg = "#9a9eb3", bold = false, dim = false }
+    # Local change: built-in name instead of radar's $space_label, which servers without radar (remote machines) lack;
+    # radar Configure/repair may revert it
+    { token = "workspace", fg = "#9a9eb3", bold = false, dim = false }
   ],
   [
     { token = "$space_logo_claude", fg = "#d97757", bold = false, dim = false },
