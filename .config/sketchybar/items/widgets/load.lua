@@ -6,7 +6,8 @@ local icons = require("icons")
 local segment = require("helpers.segment")
 
 local interval = 5
-sbar.exec("killall cpu_load >/dev/null; $CONFIG_DIR/helpers/event_providers/cpu_load/bin/cpu_load cpu_update "
+-- first builds the helpers (cpu_load, menus) if needed: in the background, to not delay the load
+sbar.exec("make -C $CONFIG_DIR/helpers >/dev/null 2>&1; killall cpu_load >/dev/null; $CONFIG_DIR/helpers/event_providers/cpu_load/bin/cpu_load cpu_update "
   .. interval .. ".0")
 
 -- Segment colors for a load in %; levels: { yellow, orange, red }
