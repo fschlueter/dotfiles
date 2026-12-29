@@ -65,8 +65,6 @@
     after a bare `--reload` sees an empty or half-built bar).
   - `barshot.sh [name.png]`: screenshot of only the bar and open popups (bounding box of
     sketchybar's windows via `bar_rect.swift`) into `~/cowork/scratchpad/sketchybar/`.
-  - `bg_runs.sh`: background boxes and gaps in one screenshot row (top bar);
-    `cell_rows.sh`: the same along one column (left bar: cell heights and vertical gaps).
   - `item_diff.sh dump|cmp`: every item's properties before/after a refactor, per layout.
   - `item_geom.sh`: window x, paddings and widths of the right-side items. `speedtest.sh`: cost.
 
