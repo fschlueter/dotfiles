@@ -7,7 +7,7 @@
 --            two (default 14, for an icon)
 --     lift   moves the texts up on the left bar (pt)
 --     text   the top bar's text (default: the lines joined by a space); alone, it is the only line too
---     text_size  font size on the top bar (default 13)
+--     text_size  font size on the top bar (default 13); rise: moves the text up there (pt)
 --     align  of the popup on the top bar (default center); props: further item properties
 --   s.item             the sketchybar item
 --   s.update({ ... })  changes color, fg, hidden, text or lines
@@ -82,7 +82,7 @@ local function structure(s, form)
   else
     props.icon = { drawing = true, width = "dynamic", align = "left", padding_left = 0, padding_right = -2,
                    y_offset = 0, font = M.glyph_font, background = { drawing = true, height = M.height } }
-    props.label = { width = "dynamic", align = "left", padding_left = 5, padding_right = 7, y_offset = 0,
+    props.label = { width = "dynamic", align = "left", padding_left = 5, padding_right = 7, y_offset = s.rise,
                     font = { family = settings.font, style = "Bold", size = s.text_size or M.text_font.size } }
     props.background = { height = M.height, image = { drawing = false } }
   end
@@ -146,7 +146,7 @@ end
 local function new(name, opts, position)
   local s = {
     color = opts.color or colors.strip, fg = opts.fg or colors.fg, text = "", lines = { "" },
-    line_size = opts.line_size or 14.0, text_size = opts.text_size, lift = opts.lift or 0, hidden = opts.hidden or false, align = opts.align or "center",
+    line_size = opts.line_size or 14.0, text_size = opts.text_size, rise = opts.rise or 0, lift = opts.lift or 0, hidden = opts.hidden or false, align = opts.align or "center",
   }
   set_text(s, opts)
   s.item = sbar.add("item", name, layout.merge({
