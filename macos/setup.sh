@@ -231,22 +231,28 @@ step_envs() {
 
 # Usage: make_env NAME PYTHON. Homebrew's Python, as Homebrew's ROOT only works with that one.
 make_env() {
-    local dir="${ENVS_DIR:-$HOME/software/envs}/$1" py="$BREW_PREFIX/opt/python@$2/bin/python$2" src
-    if [[ -d $dir ]]; then ok "env $1"; return; fi
+    local dir="${ENVS_DIR:-$HOME/software/envs}/$1" py="$BREW_PREFIX/opt/python@$2/bin/python$2" src complete=1
+    # .incomplete: an earlier run failed or was stopped before all packages were in; continue there
+    if [[ -d $dir && ! -e $dir/.incomplete ]]; then ok "env $1"; return; fi
     if [[ ! -x $py ]]; then todo "env $1 needs python@$2: brew bundle --file ~/.dotfiles/brew/Brewfile.work"; return; fi
-    run uv venv --python "$py" "$dir"
+    if [[ ! -d $dir ]]; then
+        run uv venv --python "$py" "$dir"
+        run touch "$dir/.incomplete"
+    fi
     if ! run uv pip install --python "$dir/bin/python" -r "$MACOS/envs/$1.txt"; then
-        todo "env $1 is incomplete: delete $dir, then macos/setup.sh envs"
+        todo "env $1 is incomplete: run macos/setup.sh envs again"
         return 1
     fi
     # Editable; --no-deps: the versions come from the list above
     for src in "$HOME/software/nuradio" "$HOME/software/rnog/daq/mattak"; do
         if [[ -d $src ]]; then
-            run uv pip install --python "$dir/bin/python" --no-deps -e "$src" || todo "env $1: installing $src failed"
+            run uv pip install --python "$dir/bin/python" --no-deps -e "$src" \
+                || { complete=0; todo "env $1: installing $src failed; run macos/setup.sh envs again"; }
         else
             todo "env $1: $src is missing; later: uv pip install --python $dir/bin/python --no-deps -e $src"
         fi
     done
+    if ((complete)); then run rm -f "$dir/.incomplete"; fi
 }
 
 failed=()
