@@ -11,7 +11,7 @@ local bar_display = require("helpers.bar_display")
 sbar.bar({
   display = bar_display.display(),
   topmost = "on", -- above the auto-hidden macOS menu bar
-  border_color = colors.accent,
+  border_width = 0,
   corner_radius = settings.bar_radius,
 })
 layout.on(function(left)
@@ -19,7 +19,6 @@ layout.on(function(left)
     position = left and "left" or "top",
     color = left and colors.transparent or colors.bg,
     height = left and settings.bar_width or settings.bar_height,
-    border_width = left and 0 or 1,
     -- distances to the screen. margin: left: away from the edge, top: at both ends; y_offset: the other way round
     margin = left and settings.bar_inset or settings.bar_side_inset,
     y_offset = left and settings.bar_bottom or settings.bar_inset,
