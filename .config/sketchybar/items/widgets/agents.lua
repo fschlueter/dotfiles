@@ -13,7 +13,7 @@ local list = herdr .. " agent list 2>/dev/null | /opt/homebrew/bin/jq -r"
 local fresh_time = 30 * 60
 
 local states = { "blocked", "done", "working" }
-local cells = segment.pill("agents", "left", {
+local cells = segment.pill("agents", {
   { "agents.blocked", { hidden = true, color = colors.red, fg = colors.bg, props = { update_freq = 5, updates = true } } },
   { "agents.done", { hidden = true, color = colors.green, fg = colors.bg } },
   { "agents.working", { hidden = true } },

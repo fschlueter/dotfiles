@@ -23,7 +23,7 @@ local pixel_art = require("helpers.pixel_art")
 
 local M = {}
 local segments = {} -- those of M.add in the order added: rightmost first
-local pills = {}    -- { cells = segments from the left, tip = item of the right end, position }
+local pills = {}    -- { cells = segments from the left, tip = item of the right end }
 
 M.glyphs = { right = "\u{E0B0}", left = "\u{E0B2}", left_thin = "\u{E0B3}",
              cap_left = "\u{E0B6}", cap_right = "\u{E0B4}" }
@@ -37,8 +37,8 @@ local text_height, text_height2 = 22, 32 -- with one and two lines
 M.cell_height = text_height + M.arrow_depth
 M.cell_offset = -M.arrow_depth / 2
 local cap_depth = 12
-local pill_gap = { left = 40, right = 14 } -- empty space between a pill and the row beside it, by side
--- Top bar: a left pill keeps a fixed place, its middle this far left of the bar's: about halfway between
+local pill_gap = 40 -- left bar: empty space between the spaces and a pill
+-- Top bar: a pill keeps a fixed place, its middle this far left of the bar's: about halfway between
 -- the spaces and the notch. So it does not move when the spaces or the app's name change.
 local pill_shift = 260
 
@@ -104,9 +104,7 @@ local function draw(s, before, pill)
   if key == s.sent then return end
   s.sent = key
   local props = { drawing = not s.hidden, label = { color = s.fg } }
-  if pill then
-    props.padding_left = pill.position == "left" and form ~= "top" and not before and pill_gap.left or 0
-  end
+  if pill then props.padding_left = form ~= "top" and not before and pill_gap or 0 end
   if form == "top" then
     local thin = before == s.color -- same color: a thin line instead of an invisible arrow
     props.label.string = s.text
@@ -251,25 +249,19 @@ function M.tip(name, position, glyph, color)
   return tip
 end
 
--- A group with round ends beside the row at that side, hidden while all its cells are. cells: { name, opts }
--- from the left (at the right side: only one), opts as for M.add. Returns their segments in this order.
-function M.pill(name, position, cells)
-  local pill = { cells = {}, position = position }
-  local function add_tip()
-    pill.tip = M.tip(name .. ".end", position, M.glyphs.cap_right, colors.strip)
-    pill.tip:set({ drawing = false, padding_right = position == "right" and pill_gap.right or 0 })
-  end
-  if position == "right" then add_tip() end
-  for i, cell in ipairs(cells) do pill.cells[i] = new(cell[1], cell[2], position) end
-  if position == "left" then
-    add_tip()
-    layout.on(function(left)
-      local side = left and "left" or "center"
-      for _, s in ipairs(pill.cells) do s.item:set({ position = side }) end
-      -- the padding counts as part of the centred group, which moves it by half
-      pill.tip:set({ position = side, padding_right = left and 0 or 2 * pill_shift })
-    end)
-  end
+-- A group with round ends after the spaces, hidden while all its cells are. cells: { name, opts } from the left,
+-- opts as for M.add. Returns their segments.
+function M.pill(name, cells)
+  local pill = { cells = {} }
+  for i, cell in ipairs(cells) do pill.cells[i] = new(cell[1], cell[2], "left") end
+  pill.tip = M.tip(name .. ".end", "left", M.glyphs.cap_right, colors.strip)
+  pill.tip:set({ drawing = false })
+  layout.on(function(left)
+    local side = left and "left" or "center"
+    for _, s in ipairs(pill.cells) do s.item:set({ position = side }) end
+    -- the padding counts as part of the centred group, which moves it by half
+    pill.tip:set({ position = side, padding_right = left and 0 or 2 * pill_shift })
+  end)
   pills[#pills + 1] = pill
   return pill.cells
 end
