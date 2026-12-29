@@ -20,7 +20,7 @@
   AeroSpace's `gaps.outer.left`/`top` for it (bar thickness `bar_width`/`bar_height` in
   `settings.lua`).
   - Top: horizontal bar. Left: vertical bar (`settings.bar_width`, cells `settings.cell_width`;
-    `helpers/segment.lua` stacks icon above label). Position `left` stacks from the top, `right` from
+    narrow, so texts of more than an icon take two lines). Position `left` stacks from the top, `right` from
     the bottom; `width` is the vertical extent. Brackets don't work here; items draw their own
     backgrounds. Popups open to the right.
   - **Live switch, no reload**: `layout.sh` triggers `layout_switch`; `helpers/layout.lua`
@@ -30,10 +30,12 @@
     `tools/item_diff.sh`: a fresh load in a layout (`echo top > layout`, `tools/reload.sh`) and a
     switch to it (`sketchybar --trigger layout_switch LAYOUT=top`) must dump the same, apart
     from the order (items added after the load come last) and the `icon.width` / `label.width`
-    of texts without a fixed width (they follow the text).
+    of texts without a fixed width (they follow the text), and properties of parts that are not drawn.
 - **Look**: flat powerline segments like the oh-my-posh prompt, in Ghostty's font (`settings.lua`).
   `helpers/segment.lua` draws the right side: one item per segment, its icon is the arrow, its label the text;
-  a segment is quiet (`colors.strip`) or takes a color when something needs attention. Icons are Nerd Font glyphs
+  a segment is quiet (`colors.strip`) or takes a color when something needs attention. On the left bar the arrows point
+  down from the top and up from the bottom: images at the top edge of each cell (`segment.edge`, drawn by
+  `pixel_art.write_edge`). Icons are Nerd Font glyphs
   (`icons.lua`). The bar is opaque, since the arrows are painted on its background color.
 - **Popups on another display**: sketchybar draws popups only on the active display, so opening one first focuses
   the bar's display (`helpers/bar_display.lua`).

@@ -6,7 +6,11 @@ local app_menu = require("items.app_menu")
 
 -- The focused app, as the path in the prompt. Top: name (icon) and arrow (label); left: the app's icon in a cell.
 -- Left click: popup with the app's menus (items/app_menu.lua), right click: the native app menu.
-local front_app = segment.path("front_app", colors.blue, colors.strip, 7, 7, { updates = true }) -- strip: the spaces
+local front_app = segment.path("front_app", {
+  color = colors.blue, before = colors.white, after = colors.strip, -- white: Apple, strip: the spaces
+  pad_left = 7, pad_right = 7,
+  props = { updates = true },
+})
 
 local current_name
 local function draw()

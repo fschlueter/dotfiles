@@ -77,25 +77,29 @@ end
 local function layout_props(left)
   if left then
     -- one row across the cell: name, then the app icons
-    local name_width = 20
+    local name_width = 12
     return {
-      icon = { width = name_width, align = "center", padding_left = 0, padding_right = 0 },
+      icon = { width = name_width, align = "center", padding_left = 0, padding_right = 0,
+               y_offset = segment.cell_offset, background = { drawing = false } },
       label = {
         width = settings.cell_width - name_width,
         align = "center",
         padding_left = 0,
         padding_right = 0,
-        font = "sketchybar-app-font:Regular:11.0",
+        y_offset = segment.cell_offset,
+        font = "sketchybar-app-font:Regular:10.0",
       },
     }
   end
   return {
-    icon = { width = "dynamic", align = "left", padding_left = 7, padding_right = 5 },
+    icon = { width = "dynamic", align = "left", padding_left = 7, padding_right = 5, y_offset = 0 },
+    background = { height = segment.height, image = { drawing = false } },
     label = {
       width = "dynamic",
       align = "left",
       padding_left = 0,
       padding_right = 7,
+      y_offset = 0,
       font = "sketchybar-app-font:Regular:13.0",
     },
   }
@@ -192,7 +196,7 @@ for i, name in ipairs(names) do
   index_of[name] = i
 end
 
-local strip_end = sbar.add("item", "spaces.end", { -- top only
+local strip_end = sbar.add("item", "spaces.end", {
   padding_left = 0,
   icon = { string = segment.glyphs.right, font = segment.glyph_font, color = colors.strip,
            padding_left = 0, padding_right = 0 },
@@ -204,14 +208,14 @@ local sent = {}   -- name -> key of what draw() last sent, so it sets only items
 
 local function draw()
   local left = layout.is_left()
-  local prev -- color of the visible workspace before
+  local prev = left and colors.blue or nil -- color of the visible workspace before (left: first the front app)
   local first
   for _, name in ipairs(names) do
     local space, s = spaces[name], state[name]
     local shown = s and (s.apps ~= "" or s.focused or s.visible) or false
     local color = s and s.focused and colors.green or colors.strip
     local arrow = not left and prev and (prev == color and arrows.thin or arrows[prev]) or nil
-    local key = shown and table.concat({ color, tostring(s.visible), s.apps, arrow or "" }, "|") or "-"
+    local key = shown and table.concat({ color, tostring(s.visible), s.apps, arrow or "", prev or "" }, "|") or "-"
     if key ~= sent[name] then
       sent[name] = key
       if not shown then
@@ -223,10 +227,10 @@ local function draw()
           icon = {
             color = text,
             padding_left = left and 0 or 7 + (arrow and arrow_width or 0),
-            background = { drawing = arrow ~= nil, image = { string = arrow, drawing = arrow ~= nil } },
+            background = not left and { drawing = arrow ~= nil, image = { string = arrow, drawing = arrow ~= nil } } or nil,
           },
           label = { string = s.apps, drawing = s.apps ~= "", color = text },
-          background = { color = color },
+          background = left and segment.edge("down", segment.cell_height, color, prev) or { color = color },
         })
       end
     end
@@ -241,6 +245,7 @@ local function draw()
     sent[strip_end] = ends
     sbar.set("front_app", { label = { background = { color = first } } })
     strip_end:set({ icon = { color = prev } })
+    if left then strip_end:set({ background = segment.edge("down", segment.arrow_depth, colors.bg, prev) }) end
   end
 end
 
@@ -315,7 +320,11 @@ end
 layout.on(function(left)
   local p = layout_props(left)
   for _, space in pairs(spaces) do space:set(p) end
-  strip_end:set({ drawing = not left })
+  strip_end:set({
+    icon = { drawing = not left },
+    label = { drawing = left, width = left and settings.cell_width or "dynamic", padding_left = 0, padding_right = 0 },
+    background = { drawing = left },
+  })
   max_apps = left and 2 or 6
   close_popup()
   sent = {}

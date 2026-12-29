@@ -58,7 +58,8 @@ esac
 # (settings.lua) on the display the bar is on. The built-in display keeps 12 on top.
 [ "${screen-}" = built-in ] && monitor='"built-in"' || monitor=main
 if [ "$next" = left ]; then
-  left="[{ monitor.$monitor = 80 }, 10]"
+  bar_width="$(sed -n 's/^local bar_width = \([0-9]*\).*/\1/p' "$dir/settings.lua")"
+  left="[{ monitor.$monitor = $((bar_width + 10)) }, 10]"
   top=12
   osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true' 
 else

@@ -86,6 +86,33 @@ function M.write_arrow(path, height, color, thin)
   end)
 end
 
+-- Shapes of write_edge: depth (0 to 1) of the painted part at u, the distance from the middle (0) to a side (1)
+local shapes = {
+  down = function(u) return 1 - u end, -- arrow pointing down
+  up = function(u) return u end,       -- its counterpart: leaves out an arrow pointing up
+}
+
+-- Writes the top edge of a vertical bar's cell of w x h pt (draw it at scale 0.5): color fills the area
+-- above the shape, which is depth pt high; the rest is transparent. thin: only the shape's outline.
+-- Shapes: down, up, bottom (a bar end rounded at the bottom), top (leaves out one rounded at the top).
+function M.write_edge(path, w, h, depth, shape, color, thin)
+  w, h, depth = 2 * w, 2 * h, 2 * depth
+  local function edge(x)
+    local from_middle = math.abs(x - 0.5 - w / 2)
+    if shapes[shape] then return depth * shapes[shape](from_middle / (w / 2)) end
+    local dx = math.max(0, from_middle - (w / 2 - depth)) -- into the round corner (radius: depth)
+    local y = math.sqrt(math.max(0, depth ^ 2 - dx ^ 2))
+    return shape == "bottom" and y or depth - y
+  end
+  return write(path, w, h, function(x, y)
+    local bottom = edge(x)
+    if thin then bottom = 2.5 + bottom * (1 - 3 / depth) end -- keeps the line inside the cell
+    local cover = bottom - y + 1
+    if thin then cover = math.min(cover, y - bottom + 2.5) end
+    return colors.with_alpha(color, math.max(0, math.min(1, cover)))
+  end)
+end
+
 -- Icon properties showing the PNG at `path` in a popup row; the gap to the
 -- label is width - padding_left - 18 pt (12 px art at scale 1.5).
 function M.icon(path)

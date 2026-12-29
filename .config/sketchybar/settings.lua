@@ -9,7 +9,7 @@ local function read_layout()
   return layout == "left" and "left" or "top"
 end
 
-local bar_width = 64
+local bar_width = 46 -- layout.sh reads it too
 local cell_background_inset = 3
 
 return {

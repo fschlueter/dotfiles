@@ -16,15 +16,16 @@ local function level(load, levels)
   return color or colors.strip, color and colors.bg or colors.fg
 end
 
-local cpu = segment.add("widgets.cpu", { text = icons.load.cpu .. " ?" })
+local cpu = segment.add("widgets.cpu", { text = icons.load.cpu .. " ?", left = icons.load.cpu, left2 = "?" })
 local gpu = segment.add("widgets.gpu", { hidden = true })
-local memory = segment.add("widgets.memory", { text = icons.load.memory .. " ?" })
-local network = segment.add("widgets.network", { text = "↓? ↑?", props = { update_freq = interval } })
+local memory = segment.add("widgets.memory", { text = icons.load.memory .. " ?", left = icons.load.memory, left2 = "?" })
+local network = segment.add("widgets.network", { text = "↓? ↑?", left = "↓?", left2 = "↑?", left_size = 10.0, props = { update_freq = interval } })
 
 cpu.item:subscribe("cpu_update", function(env)
   local load = tonumber(env.total_load) or 0
   local color, fg = level(load, { 30, 60, 80 })
-  cpu.update({ text = string.format("%s %d%%", icons.load.cpu, load), color = color, fg = fg })
+  cpu.update({ text = string.format("%s %d%%", icons.load.cpu, load), left = icons.load.cpu,
+               left2 = string.format("%d%%", load), color = color, fg = fg })
 end)
 
 -- Rate: kB/s below 0.1 MB/s ("12k"), else MB/s ("2.3M", "12M")
@@ -48,11 +49,13 @@ network.item:subscribe({ "routine", "forced" }, function()
     local used, free = out:match("mem (%d+) (%d+)")
     if used then
       local color, fg = level(tonumber(used), { 60, 75, 90 })
-      memory.update({ text = icons.load.memory .. " " .. free .. "G", color = color, fg = fg })
+      memory.update({ text = icons.load.memory .. " " .. free .. "G", left = icons.load.memory, left2 = free .. "G",
+                      color = color, fg = fg })
     end
     local busy = tonumber(out:match("gpu (%d+)"))
     if busy then
       gpu.update({ hidden = busy < 80, text = string.format("%s %d%%", icons.load.gpu, busy),
+                   left = icons.load.gpu, left2 = busy .. "%",
                    color = colors.red, fg = colors.bg })
     end
     local rx, tx, t = out:match("net (%d+) (%d+)%s+time ([%d.]+)")
@@ -62,7 +65,7 @@ network.item:subscribe({ "routine", "forced" }, function()
       -- counters can reset (interface down/up): treat negative deltas as 0
       local dt = t - last.t
       local down, up = fmt(math.max(0, rx - last.rx) / dt), fmt(math.max(0, tx - last.tx) / dt)
-      network.update({ text = "↓" .. down .. " ↑" .. up, left = down .. " " .. up })
+      network.update({ text = "↓" .. down .. " ↑" .. up, left = "↓" .. down, left2 = "↑" .. up })
     end
     last = { rx = rx, tx = tx, t = t }
   end)

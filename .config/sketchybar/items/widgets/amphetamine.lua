@@ -123,8 +123,9 @@ local countdown = nil  -- "H:MM" left of a timed session
 local status_text = "…" -- the popup's status row
 
 local function draw()
+  local icon = session_active and icons.coffee.on or icons.coffee.off
   seg.update({
-    text = (session_active and icons.coffee.on or icons.coffee.off) .. (countdown and " " .. countdown or ""),
+    text = icon .. (countdown and " " .. countdown or ""), left = icon, left2 = countdown,
     fg = session_active and colors.accent or colors.dim,
   })
 end
