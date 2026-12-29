@@ -45,7 +45,7 @@ Hosts differ through a **profile** (`.env/hosts/<profile>`), not through branche
 | Variable | Effect |
 |----------|--------|
 | `DOTFILES_STOW_IGNORE` | space-separated regexes `install.sh` passes to stow as `--ignore` (e.g. the macOS-only configs on Linux) |
-| `DOTFILES_AUTO_INSTALL` | `0` stops missing fzf/zoxide/uv/oh-my-posh/eza/atuin being installed at shell start (default `1`) |
+| `DOTFILES_AUTO_INSTALL` | `0` stops missing fzf/zoxide/uv/oh-my-posh/eza/atuin being installed at shell start, and the Rex server by `install.sh` (default `1`) |
 | `DOTFILES_NVIM_AI` | AI nvim plugins to load (`claudecode`, `minuet`); the others stay unloaded, their pins stay in `lazy-lock.json` |
 | `DOTFILES_TMUX_PLUGINS` | folder for tmux's TPM plugins; must be exported (default `~/scratch/tmux/plugins`) |
 | `ENVS_DIR` | folder holding the Python envs; `.env/env` creates one activation alias per env (default `$SOFTWARE/envs`) |
@@ -125,6 +125,7 @@ git clone <repo-url> ~/.dotfiles
 3. Initialises the plugin submodules and enables the pre-commit hook (`.githooks/pre-commit`: secret scan with gitleaks or a regex fallback, `bash -n`/`zsh -n`, shellcheck if installed).
 4. Creates `~/.config` if missing, so stow links its subfolders instead of the whole directory.
 5. Runs `stow --restow --target=$HOME .`, i.e. links every file in this repo to the same path under `$HOME`.
+6. On Linux, installs the server for the [Rex](https://www.superlogical.com/rex) terminal if `rex` is missing: official installer, `~/.local/bin/rex`, no sudo; with systemd also a user service that starts at boot. Needs glibc 2.26 or Alpine 3.21. It does not update itself: `curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh -s -- --user`, then `rex server stop` and `rex server start`. On a Mac, Rex comes with `--mac` and brings its own server.
 
 Extra arguments are passed to stow. `./install.sh -n -v` is a dry run: stow simulates, all other steps are only printed.
 

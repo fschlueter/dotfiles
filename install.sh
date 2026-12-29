@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install GNU Stow (macOS: Homebrew, Linux: from source into ~/.local) and symlink this repo into $HOME.
-# On Linux also installs zsh into ~/.local if missing.
+# On Linux also installs zsh and the Rex server into ~/.local if missing.
 # Usage: ./install.sh [--agents] [--mac[=base]] [stow args], e.g. `./install.sh -n -v` for a dry run (changes nothing).
 #   --agents    also clone the private agent config repos (see AGENT_REPOS; needs SSH access)
 #               and run ~/.agents/install-links
@@ -79,6 +79,13 @@ install_zsh() {
     require curl tar
     curl -fsSL https://raw.githubusercontent.com/romkatv/zsh-bin/master/install \
         | sh -s -- -q -d "$HOME/.local" -e no
+}
+
+# Server for the Rex terminal on the laptop, which looks for `rex` in ~/.local/bin when it connects over ssh.
+# Official installer without root; with systemd it also sets up a user service that starts at boot.
+install_rex() {
+    require curl
+    curl -fsSL --connect-timeout 10 https://pkgs.superlogical.com/rex/install.sh | sh -s -- --user
 }
 
 # Clone repo $2 into $1. An existing non-git $1 is kept (it may hold runtime state such as
@@ -160,6 +167,11 @@ fi
 # AeroSpace reads the gitignored aerospace.toml, rendered from aerospace.toml.in (sketchybar/layout.sh re-renders it)
 if [[ "$OSTYPE" == darwin* && ! -f .config/aerospace/aerospace.toml ]]; then
     run .config/aerospace/render.sh
+fi
+
+# After the host profile, so that a host can opt out with DOTFILES_AUTO_INSTALL=0. Not fatal.
+if [[ "$OSTYPE" != darwin* && "${DOTFILES_AUTO_INSTALL-1}" != 0 ]] && ! command -v rex >/dev/null; then
+    run install_rex || echo "install.sh: Rex server install failed, see above; the rest goes on" >&2
 fi
 
 if ((agents)); then

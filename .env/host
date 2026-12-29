@@ -12,7 +12,8 @@
 # A profile may set (and hold aliases/exports for that host):
 #   DOTFILES_STOW_IGNORE  stow --ignore regexes, space-separated, e.g. `\.config/ghostty` (no leading `^/`); used by install.sh
 #   DOTFILES_NVIM_AI      AI nvim plugins to load (claudecode, minuet); read by lua/config/dotfiles.lua
-#   DOTFILES_AUTO_INSTALL 1 (default) installs missing fzf/zoxide/uv/oh-my-posh at shell start; 0 skips that.
+#   DOTFILES_AUTO_INSTALL 1 (default) installs missing fzf/zoxide/uv/oh-my-posh at shell start, and the Rex server
+#                         (install.sh, Linux); 0 skips that.
 #                         A DOTFILES_AUTO_INSTALL set in the environment wins over the profile.
 #                         With a home shared between servers, put `DOTFILES_AUTO_INSTALL=0` into .env/hosts/<FQDN>.
 #   DOTFILES_SYNC         default mode of `dotsync` (push|pull|status, default pull)
