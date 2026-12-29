@@ -60,12 +60,13 @@ esac
 if [ "$next" = left ]; then
   left="[{ monitor.$monitor = 80 }, 10]"
   top=12
-  osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true' 
 else
   left=10
-  osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to false'
   [ "$monitor" = main ] && top="[{ monitor.\"built-in\" = 12 }, { monitor.main = 20 }, 12]" || top=12
 fi
+
+# The bar is transparent: the macOS menu bar would show through
+osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true'
 
 # aerospace.toml is rendered from the tracked aerospace.toml.in, so the gaps leave the repo clean
 aero="$dir/../aerospace/render.sh"

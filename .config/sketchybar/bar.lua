@@ -3,14 +3,14 @@ local settings = require("settings")
 local layout = require("helpers.layout")
 local bar_display = require("helpers.bar_display")
 
--- Equivalent to the --bar domain: a flat strip in the terminal's background color. With position "left"
+-- Equivalent to the --bar domain: invisible itself, only its items show. With position "left"
 -- the bar is vertical: `height` is its thickness, items with position "left" stack from the top, "right"
 -- from the bottom, and an item's `width` is its vertical extent.
--- It is opaque: segment.lua paints the bar's color behind the arrows.
+-- The macOS menu bar would show through, so layout.sh keeps it auto-hidden.
 sbar.bar({
   display = bar_display.display(),
   topmost = "on", -- above the auto-hidden macOS menu bar
-  color = colors.bg,
+  color = colors.transparent,
   border_width = 0,
   corner_radius = 0,
   margin = 0,

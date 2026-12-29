@@ -34,7 +34,8 @@
 - **Look**: flat powerline segments like the oh-my-posh prompt, in Ghostty's font (`helpers/default_font.lua`).
   `helpers/segment.lua` draws the right side: one item per segment, its icon is the arrow, its label the text;
   a segment is quiet (`colors.strip`) or takes a color when something needs attention. Icons are Nerd Font glyphs
-  (`icons.lua`). The bar is opaque, since the arrows are painted on its background color.
+  (`icons.lua`). The bar itself is invisible; `layout.sh` keeps the macOS menu bar
+  auto-hidden, which would show through.
 - **Popups on another display**: sketchybar draws popups only on the active display, so opening one first focuses
   the bar's display (`helpers/bar_display.lua`).
 - **Colors** follow the Ghostty theme selected with `theme` (see the repo's AGENTS.md):
