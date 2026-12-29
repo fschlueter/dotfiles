@@ -82,7 +82,9 @@ local function structure(s, form)
   else
     props.icon = { drawing = true, width = "dynamic", align = "left", padding_left = 0, padding_right = -2,
                    y_offset = 0, font = M.glyph_font, background = { drawing = true, height = M.height } }
-    props.label = { width = "dynamic", align = "left", padding_left = 5, padding_right = 7, y_offset = s.rise,
+    -- in the tail the arrow cuts into the left side: the text's middle is further right
+    props.label = { width = "dynamic", align = "left", padding_left = s.in_tail and 9 or 5,
+                    padding_right = s.in_tail and 3 or 7, y_offset = s.rise,
                     font = { family = settings.font, style = "Bold", size = s.text_size or M.text_font.size } }
     props.background = { height = M.height, image = { drawing = false } }
   end
@@ -90,8 +92,8 @@ local function structure(s, form)
 end
 
 -- Draws a segment if something changed. before: color of the visible one at its arrow's side (nil: none).
--- in_tail: the arrow points right (left bar: down) and is the previous cell's; neighbours differ in color.
-local function draw(s, before, in_tail)
+-- s.in_tail: the arrow points right (left bar: down) and is the previous cell's; neighbours differ in color.
+local function draw(s, before)
   local form = not layout.is_left() and "top" or s.lines[2] and "two" or "one"
   if form ~= s.form then
     structure(s, form)
@@ -104,7 +106,7 @@ local function draw(s, before, in_tail)
   if form == "top" then
     props.label.string = s.text
     props.background = { color = s.color }
-    if in_tail then
+    if s.in_tail then
       props.icon = { string = M.glyphs.right, color = before, background = { color = s.color } }
     else
       local thin = before == s.color -- same color: a thin line instead of an invisible arrow
@@ -114,7 +116,7 @@ local function draw(s, before, in_tail)
   else
     local height = form == "two" and text_height2 or text_height
     props.label.string = s.lines[2] or s.lines[1]
-    props.background = M.edge(in_tail and "down" or "up", height + M.arrow_depth, s.color, before or colors.bg)
+    props.background = M.edge(s.in_tail and "down" or "up", height + M.arrow_depth, s.color, before or colors.bg)
     if form == "two" then props.icon = { string = s.lines[1], color = s.fg } end
   end
   s.item:set(props)
@@ -125,7 +127,7 @@ function M.refresh()
   if not tail then return end
   local before = tail.before
   for _, s in ipairs(tail.cells) do
-    draw(s, before, true)
+    draw(s, before)
     if not s.hidden then before = s.color end
   end
   local key = before .. tostring(layout.is_left())
@@ -241,7 +243,10 @@ end
 -- as for M.add. Returns their segments. Added once, after the spaces.
 function M.tail(cells)
   tail = { cells = {}, before = colors.strip }
-  for i, cell in ipairs(cells) do tail.cells[i] = new(cell[1], cell[2], "left") end
+  for i, cell in ipairs(cells) do
+    tail.cells[i] = new(cell[1], cell[2], "left")
+    tail.cells[i].in_tail = true
+  end
   tail.tip = M.tip("left.end", "left", M.glyphs.right, colors.strip)
   return tail.cells
 end
