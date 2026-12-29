@@ -1,0 +1,2 @@
+# Optional, never installed by install.sh: `brew bundle --file ~/.dotfiles/brew/Brewfile.latex`
+cask "mactex-no-gui"

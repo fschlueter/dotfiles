@@ -92,6 +92,7 @@ Not loaded: `control.lua` (Control Center alias).
 
 ## Requirements
 
+- Fonts, SbarLua and the `brew` packages below: `~/.dotfiles/install.sh --mac=base`.
 - Fonts: SF Pro / SF Mono; `sketchybar-app-font` v3.0.20 in `~/Library/Fonts` (matches
   `helpers/app_icons.lua`); Hack Nerd Font (Bluetooth glyphs).
 - Accessibility for sketchybar / `menus` (menus, Force Quit, Control Centre menus).

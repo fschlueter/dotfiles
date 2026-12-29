@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Install GNU Stow (macOS: Homebrew, Linux: from source into ~/.local) and symlink this repo into $HOME.
 # On Linux also installs zsh into ~/.local if missing.
-# Usage: ./install.sh [--agents] [stow args], e.g. `./install.sh -n -v` for a dry run (changes nothing).
-#   --agents  also clone the private agent config repos (see AGENT_REPOS; needs SSH access)
-#             and run ~/.agents/install-links
+# Usage: ./install.sh [--agents] [--mac[=base]] [stow args], e.g. `./install.sh -n -v` for a dry run (changes nothing).
+#   --agents    also clone the private agent config repos (see AGENT_REPOS; needs SSH access)
+#               and run ~/.agents/install-links
+#   --mac=base  macOS: also install brew/Brewfile.base and run macos/setup.sh without the Python parts
+#   --mac       macOS: the same with Brewfile.work and Brewfile.apps, and all of macos/setup.sh
 set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,17 +16,22 @@ AGENT_REPOS=(
 )
 
 agents=0
+mac=""
 dry=0
 stow_args=()
 for a in "$@"; do
     case "$a" in
         --agents) agents=1 ;;
+        --mac) mac=full ;;
+        --mac=base) mac=base ;;
+        --mac=*) echo "install.sh: unknown $a (--mac or --mac=base)" >&2; exit 2 ;;
         *)
             # stow's dry run, also in combined short options (-nv)
             if [[ "$a" == --no || "$a" == --simulate || "$a" =~ ^-[a-zA-Z]*n[a-zA-Z]*$ ]]; then dry=1; fi
             stow_args+=("$a") ;;
     esac
 done
+if [[ -n "$mac" && "$OSTYPE" != darwin* ]]; then echo "install.sh: --mac is for macOS only" >&2; exit 2; fi
 
 # Runs a command; in a dry run only prints it
 run() {
@@ -116,6 +123,10 @@ install_agent_repo() {
 
 # So a previous ~/.local install is found (and the fresh one is usable below)
 export PATH="$HOME/.local/bin:$PATH"
+# A new shell on a fresh Mac does not have Homebrew on PATH yet
+if [[ "$OSTYPE" == darwin* && -x /opt/homebrew/bin/brew ]] && ! command -v brew >/dev/null; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+fi
 require git
 command -v stow >/dev/null || run install_stow
 
@@ -160,4 +171,27 @@ if ((agents)); then
     if [[ -x "$HOME/.agents/install-links" ]]; then
         run "$HOME/.agents/install-links" || echo "agents: install-links reported conflicts, see above" >&2
     fi
+fi
+
+# Homebrew packages, then what brew and stow do not cover. --no-upgrade: only add what is missing.
+# A failed package (e.g. a cask whose app is already there) does not stop the rest; it is reported at the end.
+if [[ -n "$mac" ]]; then
+    failed=()
+    files=(base)
+    steps=(fonts sbarlua launchd defaults yazi herdr)
+    if [[ "$mac" == full ]]; then
+        files=(base work apps)
+        steps+=(tools envs)
+    fi
+    command -v brew >/dev/null || { echo "Homebrew missing, see https://brew.sh" >&2; exit 1; }
+    for b in "${files[@]}"; do
+        run brew bundle install --no-upgrade --file "$DOTFILES/brew/Brewfile.$b" || failed+=("brew/Brewfile.$b")
+    done
+    if ((dry)); then steps=(-n "${steps[@]}"); fi
+    "$DOTFILES/macos/setup.sh" "${steps[@]}" || failed+=(macos/setup.sh)
+    if ((${#failed[@]})); then
+        echo "install.sh: problems in ${failed[*]}, see above; run the same command again once they are solved" >&2
+        exit 1
+    fi
+    echo "install.sh: done; the steps left for you are in SETUP.md"
 fi

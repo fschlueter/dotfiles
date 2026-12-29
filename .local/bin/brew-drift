@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Compares what is installed on this Mac with the lists in ~/.dotfiles (brew/Brewfile.*, macos/uv-tools.txt). Only reads.
+# Usage: brew-drift [--all]
+#   missing      listed, but not installed (brew/Brewfile.latex is optional: not reported). Installed another way (an app
+#                downloaded by hand, uv from its own installer) counts as installed; --all shows it as "not brewed"
+#   not listed   installed (formulae: only those nothing else needs), but in no list: add it to one, uninstall it,
+#                or put it into brew/dropped.txt; --all also shows the names in there
+# Not "brew bundle cleanup", the built-in way: that one offers to uninstall.
+set -euo pipefail
+
+DOTFILES="${DOTFILES_DIR:-$HOME/.dotfiles}"
+[[ "$OSTYPE" == darwin* ]] || { echo "brew-drift: macOS only" >&2; exit 1; }
+all=0
+case "${1-}" in
+    '') ;;
+    --all) all=1 ;;
+    *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
+
+# Entries of one kind (brew, cask, npm) in Brewfiles; names without the tap
+listed() {
+    local kind="$1"; shift
+    sed -nE "s/^$kind \"([^\"]+)\".*/\1/p" "$@" | if [[ $kind == npm ]]; then cat; else sed 's|.*/||'; fi
+}
+clean() { sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' "$@"; }
+
+report() { while read -r n; do printf '%-11s %s  %s\n' "$1" "$2" "$n"; done <<<"$3"; }
+
+main=("$DOTFILES"/brew/Brewfile.{base,work,apps})
+optional=("$DOTFILES/brew/Brewfile.latex")
+found=0
+
+# Those of the missing names on stdin that are here without Homebrew: a command on PATH, or the cask's app
+not_brewed() {
+    local kind="$1" names name app
+    names="$(cat)"
+    [[ -n $names ]] || return 0
+    if [[ $kind == brew ]]; then
+        while read -r name; do
+            if command -v "$name" >/dev/null; then echo "$name"; fi
+        done <<<"$names"
+    elif [[ $kind == cask ]]; then
+        # shellcheck disable=SC2086  # one argument per name
+        brew info --json=v2 --cask $names | jq -r '.casks[] | .token as $t | .artifacts[] | .app? // empty
+            | .[] | strings | "\($t)\t\(.)"' | while IFS=$'\t' read -r name app; do
+            if [[ -e "/Applications/${app##*/}" || -e "$HOME/Applications/${app##*/}" ]]; then echo "$name"; fi
+        done | sort -u
+    fi
+}
+
+# Usage: compare KIND WANTED OPTIONAL INSTALLED CANDIDATES (newline-separated names; candidates: installed ones to report)
+compare() {
+    local kind="$1" known out other
+    known="$2"$'\n'"$3"
+    ((all)) || known+=$'\n'"$(clean "$DOTFILES/brew/dropped.txt")"
+    out="$(comm -23 <(sort -u <<<"$2") <(sort -u <<<"$4") | sed '/^$/d')"
+    other="$(not_brewed "$kind" <<<"$out")"
+    out="$(comm -23 <(sort -u <<<"$out") <(sort -u <<<"$other") | sed '/^$/d')"
+    if ((all)) && [[ -n $other ]]; then report "not brewed" "$kind" "$other"; fi
+    if [[ -n $out ]]; then found=1; report missing "$kind" "$out"; fi
+    out="$(comm -23 <(sort -u <<<"$5") <(sort -u <<<"$known") | sed '/^$/d')"
+    if [[ -n $out ]]; then found=1; report "not listed" "$kind" "$out"; fi
+}
+
+export HOMEBREW_NO_AUTO_UPDATE=1
+formulae="$(brew list --formula -1)"
+leaves="$(brew leaves | sed 's|.*/||')"
+casks="$(brew list --cask -1)"
+compare brew "$(listed brew "${main[@]}")" "$(listed brew "${optional[@]}")" "$formulae" "$leaves"
+compare cask "$(listed cask "${main[@]}")" "$(listed cask "${optional[@]}")" "$casks" "$casks"
+
+if command -v npm >/dev/null; then
+    npms="$(npm ls -g --depth=0 --json | jq -r '.dependencies // {} | keys[]' | grep -vx npm || true)"
+    compare npm "$(listed npm "${main[@]}")" "" "$npms" "$npms"
+fi
+tools_dir="${UV_TOOL_DIR:-$HOME/.local/share/uv/tools}"
+tools=""
+for d in "$tools_dir"/*/; do [[ -d $d ]] && tools+="$(basename "$d")"$'\n'; done
+compare uv "$(clean "$DOTFILES/macos/uv-tools.txt" | sed -E 's/[[ ].*//')" "" "$tools" "$tools"
+
+if ((!found)); then echo "no drift"; fi
+exit "$found"

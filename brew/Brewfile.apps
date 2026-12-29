@@ -1,0 +1,17 @@
+# Apps, on top of Brewfile.base. Installed by `install.sh --mac`. App Store apps and apps without a cask: SETUP.md.
+
+cask "claude"
+cask "visual-studio-code"
+cask "obsidian"
+cask "slack"
+cask "zoom"
+cask "google-chrome"
+cask "skim"               # PDF viewer
+cask "hdfview"
+cask "mongodb-compass"
+cask "handy"              # dictation
+cask "spotify"
+cask "audacity"
+cask "hazeover"
+cask "logi-options+"
+cask "nuphyio"            # NuPhy keyboard

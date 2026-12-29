@@ -5,7 +5,10 @@
 \.gitmodules
 \.DS_Store
 ^/README.*
+^/SETUP\.md
 ^/install\.sh
+^/brew
+^/macos
 ^/AGENTS\.md
 ^/\.claude
 ^/\.githooks

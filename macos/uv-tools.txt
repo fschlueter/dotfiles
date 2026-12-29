@@ -1,0 +1,5 @@
+# uv tools, installed by `macos/setup.sh tools`: requirement, then (optional) the Python version
+pyright
+parqeye
+mlx-whisper
+litellm[proxy] 3.13

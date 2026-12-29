@@ -97,6 +97,7 @@ The installers download prebuilt binaries, so what runs depends on the glibc of 
 | `.config/herdr/` | [herdr](https://herdr.dev) config (`config.toml`) and my own plugins (`plugins/sticky-nav`: navigation keys without the prefix until Esc; `plugins/tab-count`: tab count in the sidebar); `~/.config/herdr/` also holds herdr runtime state, so only the files and plugin folders are linked (`install.sh` pre-creates the folders) |
 | `.config/worktrunk/` | worktrunk user config: worktrees in `~/cowork/<repo>/<branch>`, NuRadioMC hooks (antenna-model symlink, C++ ray tracer build); `~/.config/worktrunk/` also holds approvals, so only the file is linked |
 | `.local/bin/dotsync` | `dotsync [push\|pull\|status]`: pushes or pulls `~/.dotfiles`, `~/.agents`, `~/.claude` (default `$DOTFILES_SYNC`: push on the laptop, pull elsewhere); after pulling changes it re-runs `install.sh` or `~/.agents/install-links` |
+| `.local/bin/brew-drift` | compares the installed packages with `brew/` and `macos/uv-tools.txt`, see [A new Mac](#a-new-mac) (macOS) |
 | `.local/bin/theme` | `theme [NAME]`, `theme --herdr NAME\|same`: selects the Ghostty theme for the terminal and for herdr panes; borders and sketchybar follow it, and on macOS the wallpaper (folder `~/Pictures/wallpapers/<first word of the theme>/`, if present) |
 | `.local/bin/wallpaper` | `wallpaper [FOLDER]` (macOS): shows or sets the image folder the desktop wallpaper cycles (folder added once in System Settings; rewrites WallpaperAgent's undocumented `Index.plist`) |
 | `.local/bin/wt-herdr` | opens (or refocuses) a worktree in its own herdr workspace; used by `wth` and as `wt switch -x wt-herdr` |
@@ -109,6 +110,8 @@ The installers download prebuilt binaries, so what runs depends on the glibc of 
 | `.raycast/scripts/` | [Raycast](https://www.raycast.com) script commands: `yazi` (floating kitty window), `rnog` (copies a Keychain password, clears the clipboard after 30 s) (macOS) |
 
 ## Install
+
+A new personal laptop: [A new Mac](#a-new-mac) and, for the steps left to do by hand, [SETUP.md](SETUP.md).
 
 ```sh
 git clone <repo-url> ~/.dotfiles
@@ -129,10 +132,25 @@ Optional: `./install.sh --agents` also clones my private agent configs (needs SS
 
 If a real file already exists at a link location (e.g. `~/.zshrc` or `~/.bashrc` on a fresh machine), stow aborts with a conflict. Move the file away, or run `./install.sh --adopt` to move it into the repo, then check `git diff`.
 
+### A new Mac
+
+`./install.sh --mac` also installs the Homebrew packages and sets up what neither Homebrew nor stow covers; `--mac=base` does so without the work packages, the apps and the Python parts. Both only add what is missing and never upgrade or remove anything.
+
+| File | What |
+|------|------|
+| `brew/Brewfile.base` | what the configs here need, and everyday tools (with `--mac=base` and `--mac`) |
+| `brew/Brewfile.work`, `brew/Brewfile.apps` | physics and development, apps (only with `--mac`) |
+| `brew/Brewfile.latex` | optional; no option installs it |
+| `brew/dropped.txt` | left out on purpose; `brew-drift` does not report these |
+| `macos/setup.sh` | steps `fonts`, `sbarlua`, `launchd`, `defaults`, `yazi`, `herdr`, `tools` and `envs`; run single ones with `macos/setup.sh STEP`, `-n` only prints |
+| `macos/launchd/`, `macos/envs/`, `macos/uv-tools.txt` | LaunchAgents, package lists of the Python envs, uv tools |
+
+`brew-drift` compares the laptop with these lists. After installing something worth keeping, add it to a Brewfile.
+
 ## How stow is used here
 
 The repo root is a single stow package whose layout mirrors `$HOME`. To add a config, put it at its home-relative path in the repo and re-run `./install.sh`. Stow links whole directories where it can, so new files in e.g. `~/.config/ghostty/` land in the repo directly.
 
-Files that should not be linked (git files, `.DS_Store`, this README, `install.sh`, `.githooks/`, `.shellcheckrc`) are listed in [`.stow-local-ignore`](.stow-local-ignore).
+Files that should not be linked (git files, `.DS_Store`, this README, `install.sh`, `.githooks/`, `.shellcheckrc`, `brew/`, `macos/`) are listed in [`.stow-local-ignore`](.stow-local-ignore).
 
 To remove all links: `cd ~/.dotfiles && stow -D --target=$HOME .`

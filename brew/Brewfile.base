@@ -1,0 +1,64 @@
+# Homebrew packages the configs in this repo need, plus everyday tools. Installed by `install.sh --mac=base` and
+# `--mac` (with Brewfile.work and Brewfile.apps). Compare the laptop with these files: `brew-drift`.
+# `trusted: true`: Homebrew loads formulae and casks from other taps only once they are trusted.
+
+# Shell and command line
+brew "stow"               # links this repo (install.sh)
+brew "bash"               # macOS ships 3.2
+brew "coreutils"          # gls, for LS_COLORS
+brew "fzf"
+brew "zoxide"
+brew "eza"
+brew "bat"
+brew "fd"
+brew "ripgrep"
+brew "jq"
+brew "oh-my-posh"
+brew "btop"
+brew "watch"
+brew "rsync"              # macOS ships openrsync
+
+# Git
+brew "git"
+brew "gh"
+brew "lazygit"
+brew "worktrunk"          # wt
+brew "gitleaks"           # pre-commit hook
+brew "shellcheck"         # pre-commit hook
+brew "lua"                # luac, pre-commit hook
+
+# Editor and file manager
+brew "neovim"
+brew "tree-sitter-cli"
+brew "yazi"
+brew "ffmpeg"             # yazi: video previews
+brew "sevenzip"           # yazi: archives
+brew "resvg"              # yazi: SVG
+brew "poppler"            # yazi: PDF; pdftotext
+brew "imagemagick"        # yazi: image previews
+
+# Python and node
+brew "uv"
+brew "node"               # herdr-radar, pi
+
+# Coding agents
+npm "@earendil-works/pi-coding-agent"
+npm "@anthropic-ai/sandbox-runtime"
+
+# Desktop
+cask "ghostty"
+cask "rex-app"            # Rex terminal, with its own local server; needs macOS 15. Linux server: install.sh
+cask "kitty"              # floating yazi window
+cask "raycast"
+cask "nikitabobko/tap/aerospace", trusted: true
+brew "felixkratz/formulae/sketchybar", trusted: true
+brew "felixkratz/formulae/borders", trusted: true
+brew "ical-buddy"         # sketchybar: calendar events
+brew "blueutil"           # sketchybar: Bluetooth
+
+# Fonts (not in Homebrew at the right version: macos/setup.sh fonts)
+cask "font-meslo-lg-nerd-font"      # Ghostty
+cask "font-symbols-only-nerd-font"
+cask "font-hack-nerd-font"          # sketchybar
+cask "font-sf-pro"                  # sketchybar
+cask "font-sf-mono"                 # sketchybar

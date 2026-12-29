@@ -1,0 +1,20 @@
+# Physics and development, on top of Brewfile.base. Installed by `install.sh --mac`.
+
+# ROOT and Python (envs: macos/setup.sh envs)
+brew "root"               # built for python@3.15, which it installs (env py315)
+brew "python@3.14"        # envs py314, pytest_nuradio
+
+# Building my checkouts
+brew "cmake"
+brew "gcc"                # gfortran (CORSIKA)
+brew "gsl"                # NuRadioMC
+brew "hdf5"               # RadioPropa
+
+# Documents
+brew "typst"
+brew "diff-pdf"
+brew "pdfgrep"
+
+# Remote machines
+brew "oath-toolkit"       # oathtool, for totp and mfa (DESY)
+brew "nmap"
