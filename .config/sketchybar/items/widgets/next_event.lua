@@ -1,0 +1,55 @@
+-- Next calendar event of today, from 90 minutes before its start until 5 minutes after it: title (top bar
+-- only) and time left; yellow in the last 10 minutes. A click opens the calendar's popup.
+local colors = require("colors")
+local icons = require("icons")
+local segment = require("helpers.segment")
+local shorten = require("helpers.shorten")
+
+local ahead, soon, after = 90, 10, 5 -- minutes
+local max_title = 12 -- characters: the top bar's right side ends at the notch
+local query_interval = 5 * 60
+local command = "/opt/homebrew/bin/icalBuddy -n -nc -ea -b '' -iep datetime,title -po datetime,title"
+  .. " -ps '| ~~ |' -tf '%H:%M' eventsToday 2>/dev/null"
+
+local seg = segment.add("widgets.next_event", { hidden = true, props = { update_freq = 30, updates = true } })
+local events = {} -- { minute of the day, title }, in order
+local queried = 0
+
+local function draw()
+  local now = os.date("*t")
+  now = now.hour * 60 + now.min
+  for _, event in ipairs(events) do
+    local left = event[1] - now
+    if left >= -after then
+      if left > ahead then break end
+      local time = left > 0 and left .. "m" or "now"
+      return seg.update({
+        hidden = false, lines = { icons.event, time }, text = icons.event .. " " .. shorten(event[2], max_title) .. " " .. time,
+        color = left <= soon and colors.yellow or colors.strip, fg = left <= soon and colors.bg or colors.fg,
+      })
+    end
+  end
+  seg.update({ hidden = true })
+end
+
+local function read(out)
+  events = {}
+  for line in tostring(out):gmatch("[^\n]+") do
+    local datetime, title = line:match("^(.-) ~~ (.*)$")
+    -- "..." first: began before today
+    local hour, min = (datetime or ""):match("^[^.]-(%d%d?):(%d%d)")
+    if hour then events[#events + 1] = { hour * 60 + min, title } end
+  end
+  table.sort(events, function(a, b) return a[1] < b[1] end)
+  draw()
+end
+
+seg.item:subscribe({ "routine", "forced", "system_woke" }, function(env)
+  if env.SENDER ~= "routine" or os.time() - queried >= query_interval then
+    queried = os.time()
+    sbar.exec(command, read)
+  else
+    draw()
+  end
+end)
+seg.item:subscribe("mouse.clicked", function() sbar.exec("sketchybar --trigger popup_toggle ITEM=calendar") end)

@@ -76,6 +76,8 @@
 | Front app (`front_app.lua`, `app_menu.lua`) | app name (left bar: its icon) | left: popup with the app's menus, a click unfolds one (first 30 entries), a click on an entry runs it; submenus and "Show all…" open the native menu; right: native app menu |
 | Spaces (`spaces.lua`) | one cell per AeroSpace workspace: its name, then its apps' icons | click: switch workspace; right: window list |
 | Load (`load.lua`) | network rates, memory available, CPU; GPU only from 80 %. One poll every 5 s; colored above warning levels | – |
+| Agents (`agents.lua`) | herdr's coding agents, polled every 5 s: number of those asking something (red), else finished in the last 30 minutes and not yet looked at (green), else working; hidden without any | click: go to the agent in herdr, again for the next one |
+| Next event (`next_event.lua`) | title (top bar only) and time left of today's next event, from 90 minutes before; yellow in the last 10; hidden otherwise | click: the calendar's popup |
 | Amphetamine (`helpers/amphetamine.sh`) | cup (dim: no session), time left of a timed session; state polled every 30 s | left: popup with session state, start (durations) / end, Amphetamine's own menu; right: toggle a session |
 | Bluetooth | state icon | popup: paired devices (click connects), power toggle, Bluetooth menu |
 | Wi-Fi | icon: slash dim when off, red when not connected; connected: accent / fg / yellow / orange by signal | left: native Wi-Fi menu; right: SSID, hostname, IP, mask, router (click copies) |

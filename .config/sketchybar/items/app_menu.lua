@@ -7,15 +7,10 @@ local icons = require("icons")
 local popup = require("helpers.popup")
 local bar_display = require("helpers.bar_display")
 local shell = require("helpers.shell")
+local shorten = require("helpers.shorten")
 
 local max_entries = 30 -- rows that fit on the built-in display together with the titles
 local title_width, shortcut_width = 270, 70
-
--- Cuts s to n characters: sketchybar's own max_chars clips the text of rows that are rebuilt
-local function shorten(s, n)
-  local cut = utf8.len(s) and utf8.len(s) > n and utf8.offset(s, n)
-  return cut and s:sub(1, cut - 1) .. "…" or s
-end
 
 return function(front_app)
   front_app:set({ popup = { align = "left", height = 22 } })
