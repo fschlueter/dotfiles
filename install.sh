@@ -207,3 +207,8 @@ if [[ -n "$mac" ]]; then
     fi
     echo "install.sh: done; the steps left for you are in SETUP.md"
 fi
+
+# Run the shell-start auto-installs (.env/tools/*: fzf, zoxide, uv, atuin, nvim, yazi, ...) once now,
+# so they don't all happen in the first new shell.
+run zsh -ic true || echo "dotfiles: shell-start installs reported errors, see above" >&2
+echo "dotfiles: done; run 'exec zsh' to load the new config in this shell"
