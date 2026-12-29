@@ -23,12 +23,12 @@ M.height = 24
 M.glyph_font = { family = settings.font.text, style = "Regular", size = 18.5 }
 M.text_font = { family = settings.font.text, style = "Bold", size = 13.0 }
 
--- Color of the next visible segment to the left, or none
+-- Color of the next visible segment to the left, or the bar's
 local function neighbour(i)
   for j = i + 1, #segments do
     if not segments[j].hidden then return segments[j].color end
   end
-  return colors.transparent
+  return colors.bg
 end
 
 local function refresh()
@@ -40,20 +40,19 @@ local function refresh()
                                next_color }, "|")
     if key ~= s.sent then
       s.sent = key
-      local props = { drawing = not s.hidden, label = { string = text, color = s.fg } }
-      if left then
-        props.background = { color = s.color }
-      else
-        -- behind the text only: behind the arrow lies the neighbour's color
-        props.label.background = { color = s.color }
+      local props = {
+        drawing = not s.hidden,
+        label = { string = text, color = s.fg },
+        background = { color = s.color },
+      }
+      if not left then
         local thin = next_color == s.color -- same color: a thin line instead of an invisible arrow
         props.icon = {
           string = thin and M.glyphs.left_thin or M.glyphs.left,
           color = thin and colors.dim or s.color,
           background = { color = next_color },
         }
-      end
-      if left and s.left2 then
+      elseif s.left2 then
         props.icon = { string = text, color = s.fg }
         props.label.string = s.left2
       end
@@ -70,13 +69,13 @@ local function structure(s, left)
       background = { height = 38 },
       popup = { align = "right" },
     }))
-    s.item:set({ icon = { background = { drawing = false } }, label = { background = { drawing = false } } })
+    s.item:set({ icon = { background = { drawing = false } } })
   elseif left then
     s.item:set({
       icon = { drawing = false },
       label = { width = settings.cell_width, align = "center", padding_left = 0, padding_right = 0,
-                y_offset = 0, font = { family = settings.font.text, style = "Bold", size = 12.0 }, background = { drawing = false } },
-      background = { drawing = true, height = M.height },
+                y_offset = 0, font = { family = settings.font.text, style = "Bold", size = 12.0 } },
+      background = { height = M.height },
       -- vertical bar: "right" aligns the popup's bottom with the item's, so it grows upwards
       popup = { align = "right" },
     })
@@ -85,8 +84,8 @@ local function structure(s, left)
       icon = { drawing = true, width = "dynamic", align = "left", padding_left = 0, padding_right = -2,
                y_offset = 0, font = M.glyph_font, background = { drawing = true, height = M.height } },
       label = { width = "dynamic", align = "left", padding_left = 5, padding_right = 7, y_offset = 0,
-                font = M.text_font, background = { drawing = true, height = M.height } },
-      background = { drawing = false },
+                font = M.text_font },
+      background = { height = M.height },
       popup = { align = s.align },
     })
   end
@@ -104,7 +103,6 @@ function M.add(name, opts)
     padding_left = 0,
     padding_right = 0,
     icon = { background = { corner_radius = 0, border_width = 0 } },
-    label = { background = { corner_radius = 0, border_width = 0 } },
     background = { drawing = true, corner_radius = 0, border_width = 0 },
   }, opts.props))
   function s.update(values)
