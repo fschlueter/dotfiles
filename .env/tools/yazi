@@ -35,6 +35,14 @@ function _sync_yazi_plugins() {
 	ya pkg install && touch "$cfg/plugins"
 }
 
+# yazi.toml previews images with my fit plugin, which macos/setup.sh links on macOS (private repo, needs a key).
+# Elsewhere, unless it is there, a stand-in of that name passes on to yazi's own image previewer.
+function _yazi_fit_fallback() {
+	local dir="$HOME/.config/yazi/plugins/fit.yazi"
+	[[ "$OSTYPE" == darwin* || -e "$dir" || ! -d "${dir%/*}" ]] && return 0
+	mkdir -p "$dir" && echo 'return require("image")' >"$dir/main.lua"
+}
+
 # Disabled: wrapper that cd's into yazi's last directory on exit
 # function y() {
 # 	command -v yazi >/dev/null || dot_install_yazi || return
@@ -54,7 +62,8 @@ function _sync_yazi_plugins() {
 # Opens yazi; installs yazi and its plugins on first use
 function y() {
 	command -v yazi >/dev/null || dot_install_yazi || return
-	_sync_yazi_plugins
+	# the stand-in makes plugins/ look new, so only after a successful install
+	_sync_yazi_plugins && _yazi_fit_fallback
 	dot_front_app_refresh
 	yazi "$@"
 	local ret=$?
