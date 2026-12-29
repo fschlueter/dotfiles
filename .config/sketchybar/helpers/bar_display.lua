@@ -19,6 +19,11 @@ function M.display()
   return display and display:match("^%d+$") or "main"
 end
 
+function M.is_builtin()
+  local _, screen = read()
+  return screen == "built-in"
+end
+
 -- Shell test: is the bar's display focused?
 local function is_focused(screen)
   return aerospace .. " list-monitors --focused --format '%{monitor-is-main}|%{monitor-name}'"

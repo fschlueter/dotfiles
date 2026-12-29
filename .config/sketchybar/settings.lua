@@ -21,14 +21,17 @@ return {
 
   -- Top layout: bar thickness (macOS menu bar: 30 pt on the external displays)
   bar_height = 38,
-  -- Left layout: the cells start this far below the screen's top edge, so the auto-hidden
-  -- macOS menu bar doesn't cover it when it unfolds (bar.lua)
   menu_bar_height = 30,
+  -- Left layout: distances of the bar from the screen's top and bottom edge. On the built-in display the same
+  -- as of the tiled windows (top: its menu bar with the notch, 38, and AeroSpace's gap, 12); on others the
+  -- auto-hidden menu bar must not cover the bar when it unfolds.
+  bar_top = { builtin = 50, other = 30 },
+  bar_bottom = 11,
   -- Left layout: the cells are centred in the bar
   bar_width = cell_width + 2 * cell_margin,
   cell_width = cell_width,
   cell_margin = cell_margin,
-  bar_inset = 6, -- the bar floats this far from the screen edges
+  bar_inset = 6, -- the bar floats this far from the screen's left edge
 
   -- One monospaced Nerd Font for everything, as in Ghostty; it holds the icons and the powerline glyphs too.
   -- Its only weights are Regular and Bold. App icons use sketchybar-app-font.

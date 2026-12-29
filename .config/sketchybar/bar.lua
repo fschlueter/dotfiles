@@ -20,9 +20,9 @@ layout.on(function(left)
     height = left and settings.bar_width or settings.bar_height,
     -- left: the bar floats. margin: away from the screen edge, y_offset: along it, at both ends
     margin = left and settings.bar_inset or 0,
-    y_offset = left and settings.bar_inset or 0,
-    -- left: the panel's top, clear of the unfolded macOS menu bar; top: clear of the built-in display's round corners
-    padding_left = left and settings.menu_bar_height - settings.bar_inset or 12,
+    y_offset = left and settings.bar_bottom or 0,
+    -- top: clear of the built-in display's round corners; left: set with the panel's length (items/panel.lua)
+    padding_left = not left and 12 or nil,
     padding_right = left and settings.cell_margin or 12,
   })
 end)

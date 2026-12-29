@@ -25,7 +25,9 @@ function M.fit()
   local id = tonumber(bar_display.display()) or 1 -- the main display is the first
   for _, display in ipairs(sbar.query("displays") or {}) do
     if display["arrangement-id"] == id then
-      local length = math.floor(display.frame.h) - settings.menu_bar_height - settings.bar_inset
+      local top = settings.bar_top[bar_display.is_builtin() and "builtin" or "other"]
+      local length = math.floor(display.frame.h) - top - settings.bar_bottom
+      sbar.bar({ padding_left = top - settings.bar_bottom })
       panel:set({ padding_right = settings.cell_margin - length, background = { height = length } })
     end
   end
