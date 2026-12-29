@@ -1,5 +1,6 @@
 -- Next calendar event of today, from 90 minutes before its start until 5 minutes after it: title (top bar
--- only) and time left, on its calendar's color; yellow in the last 10 minutes. A click opens the calendar's popup.
+-- only; +1, +2, ... for further events in that time) and time left, on its calendar's color; yellow in the last
+-- 10 minutes. A click opens the calendar's popup.
 local colors = require("colors")
 local icons = require("icons")
 local segment = require("helpers.segment")
@@ -22,18 +23,22 @@ local queried = 0
 local function draw()
   local now = os.date("*t")
   now = now.hour * 60 + now.min
-  for _, event in ipairs(events) do
-    local left = event[1] - now
-    if left >= -after then
-      if left > ahead then break end
-      local time = left > 0 and left .. "m" or "now"
-      return seg.update({
-        hidden = false, lines = { icons.event, time }, text = icons.event .. " " .. shorten(event[2], max_title) .. " " .. time,
-        color = left <= soon and colors.yellow or event[3],
-      })
+  local event, more = nil, 0
+  for _, e in ipairs(events) do
+    local left = e[1] - now
+    if left >= -after and left <= ahead then
+      if event then more = more + 1 else event = e end
     end
   end
-  seg.update({ hidden = true })
+  if not event then return seg.update({ hidden = true }) end
+  local left = event[1] - now
+  local time = left > 0 and left .. "m" or "now"
+  local others = more > 0 and " +" .. more or ""
+  local title = shorten(event[2], max_title - #others) .. others
+  seg.update({
+    hidden = false, lines = { icons.event, time }, text = icons.event .. " " .. title .. " " .. time,
+    color = left <= soon and colors.yellow or event[3],
+  })
 end
 
 local function read(out)
