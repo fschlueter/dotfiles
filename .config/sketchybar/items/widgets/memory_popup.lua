@@ -1,7 +1,7 @@
 -- Popup of the memory segment, laid out like the Memory panel in oMLX's menu bar menu (System Stats):
 -- title, used / total and %, a bar of the used parts, then a row for each part with its color.
 -- It shows the values of load.lua's poll, so opening it runs no command and it always agrees with the segment.
--- Unlike in oMLX the parts are load.lua's: App (anonymous - purgeable) in place of all active pages, which
+-- Unlike in oMLX the parts are load.lua's: Apps (anonymous - purgeable) in place of all active pages, which
 -- include the file cache and miss inactive app memory; and what is left is called Available, not Free.
 --   local show = require("items.widgets.memory_popup")(item)
 --   show(mem)   mem: bytes { wired, app, compressed, used, available, total }; redraws the popup if it is open
@@ -18,7 +18,7 @@ local row_height = 20 -- also set on the backgrounds: turned on by their color, 
 -- In the bar's order; the last one is its empty rest
 local parts = {
   { key = "wired", name = "Wired", color = colors.blue },
-  { key = "app", name = "App", color = colors.red },
+  { key = "app", name = "Apps", color = colors.red },
   { key = "compressed", name = "Compressed", color = colors.magenta },
   { key = "available", name = "Available", color = colors.strip },
 }
