@@ -7,7 +7,7 @@ Personal shell/app config for macOS (primary) and Linux servers. See `README.md`
 - The repo root is one GNU Stow package mirroring `$HOME`; `install.sh` (idempotent) runs `stow --restow --target=$HOME .`.
 - To add a config, put it at its home-relative path and re-run `~/.dotfiles/install.sh` (exactly this form, no `cd`/chain: only it runs outside Claude's sandbox, which blocks writes to `$HOME`). Files that must not be linked go in `.stow-local-ignore` (Perl regexes; it replaces stow's defaults, so git files are listed too).
 - Runtime state is gitignored and stow-ignored (e.g. `.config/ghostty/theme.ghostty`, `.config/yazi/plugins/`, `.config/aerospace/session.tsv`).
-- Zsh plugins are git submodules in `.zsh/plugins/`.
+- Zsh plugins are git submodules in `.zsh/plugins/`; `.config/herdr/plugins/herdr-radar` is one too (my fork, branch `hide-old`; update steps: README, herdr-radar).
 - A new Mac: `install.sh --mac[=base]` runs `brew/Brewfile.*` and `macos/setup.sh` (bash 3.2; every step safe to re-run, with a dry run through `run`). Steps that need a login, a permission dialog or sudo go into `SETUP.md`. A new Homebrew package goes into a Brewfile (`brew-drift` reports what is in none), a changed macOS setting into `step_defaults`.
 
 ## Platforms and hosts

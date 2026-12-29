@@ -94,7 +94,7 @@ The installers download prebuilt binaries, so what runs depends on the glibc of 
 | `.config/ghostty/` | [Ghostty](https://ghostty.org) terminal config |
 | `.config/kitty/` | [kitty](https://sw.kovidgoyal.net/kitty/) config, used for the floating yazi window (macOS) |
 | `.config/ohmyposh/` | oh-my-posh config (`omp.toml`; ANSI colors, so it follows the `theme` selection) |
-| `.config/herdr/` | [herdr](https://herdr.dev) config (`config.toml`) and my own plugins (`plugins/sticky-nav`: navigation keys without the prefix until Esc; `plugins/tab-count`: tab count in the sidebar); `~/.config/herdr/` also holds herdr runtime state, so only the files and plugin folders are linked (`install.sh` pre-creates the folders) |
+| `.config/herdr/` | [herdr](https://herdr.dev) config (`config.toml`) and my own plugins (`plugins/sticky-nav`: navigation keys without the prefix until Esc; `plugins/tab-count`: tab count in the sidebar; `plugins/herdr-radar`: agent sidebar, [my fork](#herdr-radar) as a submodule); `~/.config/herdr/` also holds herdr runtime state, so only the files and plugin folders are linked (`install.sh` pre-creates the folders) |
 | `.config/worktrunk/` | worktrunk user config: worktrees in `~/cowork/<repo>/<branch>`, NuRadioMC hooks (antenna-model symlink, C++ ray tracer build); `~/.config/worktrunk/` also holds approvals, so only the file is linked |
 | `.local/bin/dotsync` | `dotsync [push\|pull\|status]`: pushes or pulls `~/.dotfiles`, `~/.agents`, `~/.claude` (default `$DOTFILES_SYNC`: push on the laptop, pull elsewhere); after pulling changes it re-runs `install.sh` or `~/.agents/install-links` |
 | `.local/bin/brew-drift` | compares the installed packages with `brew/` and `macos/uv-tools.txt`, see [A new Mac](#a-new-mac) (macOS) |
@@ -147,6 +147,21 @@ If a real file already exists at a link location (e.g. `~/.zshrc` or `~/.bashrc`
 | `macos/launchd/`, `macos/envs/`, `macos/uv-tools.txt` | LaunchAgents, package lists of the Python envs, uv tools |
 
 `brew-drift` compares the laptop with these lists. After installing something worth keeping, add it to a Brewfile.
+
+### herdr-radar
+
+`.config/herdr/plugins/herdr-radar` is a submodule with my fork [fschlueter/herdr-radar](https://github.com/fschlueter/herdr-radar), branch `hide-old`. Every host clones it over https; `herdr-plugins-sync` registers it where Node.js 18 or newer is installed. On the laptop, `macos/setup.sh herdr` makes it a checkout to work in (SSH push URL, remote `upstream`, updates merge instead of detaching).
+
+To take in upstream changes (merge, not rebase: older commits of this repo point at the fork's commits):
+
+```sh
+cd ~/.dotfiles/.config/herdr/plugins/herdr-radar
+git fetch upstream && git merge upstream/main
+git push origin hide-old
+herdr plugin action invoke hhdebb.herdr-radar.state-restart
+```
+
+Then commit the new pointer (`.config/herdr/plugins/herdr-radar`) in this repo. `dotsync push` refuses while the fork lacks the commit it points to.
 
 ## How stow is used here
 
