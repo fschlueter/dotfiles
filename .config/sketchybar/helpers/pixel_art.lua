@@ -42,15 +42,13 @@ local function rgba(argb)
                      (argb >> 24) & 0xff)
 end
 
--- Writes `rows` (strings of equal length, one char per pixel) to `path`;
--- `palette` maps chars to ARGB colors, unmapped chars are transparent.
-function M.write_png(path, rows, palette)
-  local h, w = #rows, #rows[1]
+-- Writes a w x h PNG; pixel(x, y) returns its ARGB color (x, y from 1)
+local function write(path, w, h, pixel)
   local raw = {}
   for y = 1, h do
     raw[#raw + 1] = "\0"
     for x = 1, w do
-      raw[#raw + 1] = rgba(palette[rows[y]:sub(x, x)] or 0)
+      raw[#raw + 1] = rgba(pixel(x, y))
     end
   end
   raw = table.concat(raw)
@@ -64,6 +62,27 @@ function M.write_png(path, rows, palette)
           chunk("IDAT", zlib), chunk("IEND", ""))
   f:close()
   return true
+end
+
+-- Writes `rows` (strings of equal length, one char per pixel) to `path`;
+-- `palette` maps chars to ARGB colors, unmapped chars are transparent.
+function M.write_png(path, rows, palette)
+  return write(path, #rows[1], #rows, function(x, y) return palette[rows[y]:sub(x, x)] or 0 end)
+end
+
+-- Writes a right-pointing powerline arrow as tall as a segment and half as wide (smoothed edges; draw it at
+-- scale 0.5). thin: only its outline, else filled.
+function M.write_arrow(path, height, color, thin)
+  local h = 2 * height
+  local w = height
+  local line = 3 -- px, horizontally
+  return write(path, w, h, function(x, y)
+    local edge = w * (1 - math.abs((2 * y - 1) / h - 1)) -- right end of the arrow in this row
+    local cover = math.min(1, edge - x + 1)
+    if thin then cover = math.min(cover, x - edge + line) end
+    cover = math.max(0, cover)
+    return (color & 0x00ffffff) | (math.floor(cover * 255 + 0.5) << 24)
+  end)
 end
 
 M.size = 18 -- pt: 12 px art at scale 1.5

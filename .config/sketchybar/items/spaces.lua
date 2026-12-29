@@ -1,6 +1,8 @@
 -- AeroSpace workspaces, for both layouts.
 -- One item per workspace: its name plus the app icons of its windows. Shown when it
--- has windows or is visible; the focused one is highlighted. Top: one quiet strip that ends in an arrow. Click switches to it,
+-- has windows or is visible; the focused one is highlighted. Top: a quiet
+-- strip with an arrow before each workspace but the first. The arrow is an image behind the name (icon
+-- background): an item has only two texts, and an item per arrow would cost a window each. Click switches to it,
 -- right click opens a popup listing all windows.
 -- Updated on `aerospace_workspace_change` (exec-on-workspace-change in aerospace.toml)
 -- and on macOS window/app events.
@@ -9,6 +11,7 @@ local settings = require("settings")
 local layout = require("helpers.layout")
 local bar_display = require("helpers.bar_display")
 local segment = require("helpers.segment")
+local pixel_art = require("helpers.pixel_art")
 local app_icons = require("helpers.app_icons")
 local app_name = require("helpers.front_app_name").name
 
@@ -39,6 +42,17 @@ do
   end)
 end
 
+-- Arrows: thin between two quiet workspaces, else filled in the color of the left one
+local arrow_width = segment.height / 2
+local arrows = {
+  thin = pixel_art.dir .. "/arrow_thin.png",
+  [colors.strip] = pixel_art.dir .. "/arrow_strip.png",
+  [colors.green] = pixel_art.dir .. "/arrow_focused.png",
+}
+pixel_art.write_arrow(arrows.thin, segment.height, colors.dim, true)
+pixel_art.write_arrow(arrows[colors.strip], segment.height, colors.strip)
+pixel_art.write_arrow(arrows[colors.green], segment.height, colors.green)
+
 local function props(name)
   return {
     drawing = false,
@@ -46,6 +60,11 @@ local function props(name)
       string = name,
       font = segment.text_font,
       color = colors.dim,
+      background = {
+        color = colors.transparent,
+        height = segment.height,
+        image = { scale = 0.5, corner_radius = 0, border_width = 0 },
+      },
     },
     label = { color = colors.dim },
     background = { color = colors.strip, height = segment.height },
@@ -184,27 +203,44 @@ local state = {}  -- last parsed state
 local sent = {}   -- name -> key of what draw() last sent, so it sets only items that changed
 
 local function draw()
-  for name, space in pairs(spaces) do
-    local s = state[name]
-    local key = s and table.concat({ tostring(s.focused), tostring(s.visible), s.apps }, "|") or "-"
-    if key == sent[name] then
-      -- unchanged
-    elseif not s then
-      space:set({ drawing = false })
-    else
-      local text = s.focused and colors.bg or (s.visible and colors.fg or colors.dim)
-      space:set({
-        drawing = s.apps ~= "" or s.focused or s.visible,
-        icon = { color = text },
-        label = {
-          string = s.apps,
-          drawing = s.apps ~= "",
-          color = text,
-        },
-        background = { color = s.focused and colors.green or colors.strip },
-      })
+  local left = layout.is_left()
+  local prev -- color of the visible workspace before
+  local first
+  for _, name in ipairs(names) do
+    local space, s = spaces[name], state[name]
+    local shown = s and (s.apps ~= "" or s.focused or s.visible) or false
+    local color = s and s.focused and colors.green or colors.strip
+    local arrow = not left and prev and (prev == color and arrows.thin or arrows[prev]) or nil
+    local key = shown and table.concat({ color, tostring(s.visible), s.apps, arrow or "" }, "|") or "-"
+    if key ~= sent[name] then
+      sent[name] = key
+      if not shown then
+        space:set({ drawing = false })
+      else
+        local text = s.focused and colors.bg or (s.visible and colors.fg or colors.dim)
+        space:set({
+          drawing = true,
+          icon = {
+            color = text,
+            padding_left = left and 0 or 7 + (arrow and arrow_width or 0),
+            background = { drawing = arrow ~= nil, image = { string = arrow, drawing = arrow ~= nil } },
+          },
+          label = { string = s.apps, drawing = s.apps ~= "", color = text },
+          background = { color = color },
+        })
+      end
     end
-    sent[name] = key
+    if shown then
+      first = first or color
+      prev = color
+    end
+  end
+  -- the arrows at both ends of the strip
+  local ends = (first or "") .. "|" .. (prev or "")
+  if first and ends ~= sent[strip_end] then
+    sent[strip_end] = ends
+    sbar.set("front_app", { label = { background = { color = first } } })
+    strip_end:set({ icon = { color = prev } })
   end
 end
 
