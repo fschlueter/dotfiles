@@ -1,10 +1,11 @@
-"""Prints the programs using the most memory, largest first: "<GB>\t<name>" per line.
+"""Prints the programs using the most memory, without those of macOS itself, largest first: "<GB>\t<name>" per line.
 
 Usage: memory_top.py <number of programs>
 
 Memory is top's MEM, the footprint shown as "Memory" in Activity Monitor (with compressed memory). top may
 read it for all processes (setuid root) and needs about 1 s for that. The processes of a program are summed:
-those of an app bundle under the app's name, others under their executable's.
+those of an app bundle under the app's name, others under their executable's. Apple's apps (Safari, Mail) count as
+programs; the rest of the system (WindowServer, kernel_task, Finder) cannot be closed and is left out.
 """
 import ctypes
 import os
@@ -22,27 +23,30 @@ def path_of(pid):
     return os.fsdecode(buffer.value)
 
 
-def program(pid, command):
+def program(pid):  # None: part of macOS
     path = path_of(pid)
     if "/com.apple.WebKit." in path:  # web pages: launchd's children, so ask for the app they work for
         try:  # not in the SDK's headers
             path = path_of(libc.responsibility_get_pid_responsible_for_pid(pid)) or path
         except AttributeError:
             pass
+    if not path or path.startswith(("/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/")) and "/Applications/" not in path:
+        return None  # the kernel has no path
     app = re.search(r"/([^/]+)\.app/", path)  # the outermost one: helpers have bundles of their own
     if app:
         return app[1]
     if "/claude/versions/" in path:  # the executable's name is the version
         return "Claude Code"
-    name = os.path.basename(path) or command  # the kernel has no path
+    name = os.path.basename(path)
     return "Python" if re.fullmatch(r"python[\d.]*", name) else name
 
 
-top = subprocess.run(["/usr/bin/top", "-l", "1", "-stats", "pid,mem,command"], stdout=subprocess.PIPE,
+top = subprocess.run(["/usr/bin/top", "-l", "1", "-stats", "pid,mem"], stdout=subprocess.PIPE,
                      universal_newlines=True, errors="replace", check=True).stdout
 used = {}
-for pid, size, unit, command in re.findall(r"^(\d+)\s+(\d+)([BKMGT])[+-]?\s+(.*?)\s*$", top, re.MULTILINE):
-    name = program(int(pid), command)
-    used[name] = used.get(name, 0) + int(size) * GB[unit]
+for pid, size, unit in re.findall(r"^(\d+)\s+(\d+)([BKMGT])", top, re.MULTILINE):
+    name = program(int(pid))
+    if name:
+        used[name] = used.get(name, 0) + int(size) * GB[unit]
 for name in sorted(used, key=used.get, reverse=True)[:int(sys.argv[1])]:
     print(f"{used[name]:.1f}\t{name}")
