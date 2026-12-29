@@ -12,7 +12,7 @@ local panel = sbar.add("item", "panel", {
   icon = { drawing = false },
   label = { width = settings.bar_width, padding_left = 0, padding_right = 0 },
   background = { color = colors.bg, border_color = colors.accent, border_width = 1,
-                 corner_radius = 14 }, -- larger: the square corners of the end cells would cover the border
+                 corner_radius = settings.bar_radius },
 })
 
 local M = {}

@@ -20,7 +20,7 @@ return {
   paddings = 2,
 
   -- Top layout: bar thickness (macOS menu bar: 30 pt on the external displays)
-  bar_height = 38,
+  bar_height = 34,
   menu_bar_height = 30,
   -- Left layout: distances of the bar from the screen's top and bottom edge. On the built-in display the same
   -- as of the tiled windows (top: its menu bar with the notch, 38, and AeroSpace's gap, 12); on others the
@@ -31,7 +31,10 @@ return {
   bar_width = cell_width + 2 * cell_margin,
   cell_width = cell_width,
   cell_margin = cell_margin,
-  bar_inset = 6, -- the bar floats this far from the screen's left edge
+  -- The bar floats this far from the screen's edge (left layout: the left one, top: the top one) ...
+  bar_inset = 6,
+  bar_side_inset = 10, -- ... and on top this far from the sides, like the windows (AeroSpace's gap)
+  bar_radius = 14, -- of the background; larger: the corners of the left bar's end cells would cover its border
 
   -- One monospaced Nerd Font for everything, as in Ghostty; it holds the icons and the powerline glyphs too.
   -- Its only weights are Regular and Bold. App icons use sketchybar-app-font.
