@@ -1,4 +1,4 @@
--- Picks the layout for the main display (`layout.sh auto`) at load and on
+-- Picks the bar's display and its layout (`layout.sh auto`) at load and on
 -- display changes; it switches the layout (live, helpers/layout.lua) only when it changes.
 -- Once display changes settle (3 s after the last one), display_check.sh restarts
 -- sketchybar if its display list is stale.

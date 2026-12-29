@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Switch the sketchybar layout: layout.sh [top|left|toggle|auto] (default: toggle)
 # Also sets AeroSpace's left/top gaps so windows don't cover the bar.
-# auto (run on display changes): only when the main display changed since the last
-# auto run, picks top for the built-in display, left for any other; so a manual
-# switch stays until the main display changes.
+# auto (run at load and on display changes): puts the bar on the built-in display, or on the main one
+# while the built-in is off (lid closed). When the bar moved to another screen since the last auto run,
+# picks top for the built-in, left for any other; so a manual switch stays until the bar moves.
 set -euo pipefail
 
 # sketchybar click scripts run with a minimal PATH
@@ -12,7 +12,7 @@ export PATH="/opt/homebrew/bin:$PATH"
 dir="$(cd "$(dirname "$0")" && pwd)"
 
 # One run at a time: a display change sends several display_change events at once. Later runs wait,
-# then see layout_main already updated and exit (auto). A lock older than 5 s is taken over; the
+# then see bar_display already updated and exit (auto). A lock older than 5 s is taken over; the
 # PID in it keeps an overtaken run's exit from removing its successor's lock.
 lock="${TMPDIR:-/tmp}/sketchybar-layout.lock"
 for _ in $(seq 50); do
@@ -27,35 +27,44 @@ trap 'exit 1' INT TERM HUP
 state="$dir/layout"
 current="$(cat "$state" 2>/dev/null || echo top)"
 
+# Where the bar is, read by bar.lua at load. Line 1: sketchybar's `display` (arrangement id or
+# "main"); line 2: the screen's name
+where="$dir/bar_display"
+builtin_uuid=37D8832A-2D66-02CA-B9F7-8F30A301B230 # sketchybar --query displays
+{ read -r display; read -r screen; } 2>/dev/null < "$where" || true
+
 case "${1:-toggle}" in
   top|left) next="$1" ;;
   toggle) [ "$current" = left ] && next=top || next=left ;;
   auto)
     main="$(aerospace list-monitors --format '%{monitor-is-main}|%{monitor-name}' \
       | sed -n 's/^true|//p')"
-    [ -n "$main" ] || exit 0
-    [ "$main" = "$(cat "$dir/layout_main" 2>/dev/null)" ] && exit 0
-    case "$main" in
-      Built-in*) next=top ;;
-      *) next=left ;;
-    esac
-    # layout_main only after a done (or unneeded) switch, so a failed one is retried
-    [ "$next" = "$current" ] && { echo "$main" > "$dir/layout_main"; exit 0; }
+    displays="$(sketchybar --query displays)"
+    [ -n "$main" ] && [ -n "$displays" ] || exit 0
+    old_display="${display-}" old_screen="${screen-}"
+    display="$(jq -r --arg u "$builtin_uuid" '.[] | select(.UUID == $u) | ."arrangement-id"' <<< "$displays")"
+    if [ -n "$display" ]; then screen=built-in; else display=main screen="$main"; fi
+    [ "$display" = "$old_display" ] || sketchybar --bar display="$display"
+    if [ "$screen" = "$old_screen" ]; then
+      printf '%s\n' "$display" "$screen" > "$where" # the arrangement id can change alone
+      exit 0
+    fi
+    [ "$screen" = built-in ] && next=top || next=left
     ;;
   *) echo "usage: $0 [top|left|toggle|auto]" >&2; exit 1 ;;
 esac
 
 # AeroSpace outer gaps: the usual 10 (left) / 12 (top), plus the bar's thickness
-# (settings.lua) on the main display, where the bar is. The built-in display keeps
-# 12 on top.
+# (settings.lua) on the display the bar is on. The built-in display keeps 12 on top.
+[ "${screen-}" = built-in ] && monitor='"built-in"' || monitor=main
 if [ "$next" = left ]; then
-  left="[{ monitor.main = 80 }, 10]"
+  left="[{ monitor.$monitor = 80 }, 10]"
   top=12
   osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true' 
 else
   left=10
   osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to false'
-  top="[{ monitor.\"built-in\" = 12 }, { monitor.main = 20 }, 12]"
+  [ "$monitor" = main ] && top="[{ monitor.\"built-in\" = 12 }, { monitor.main = 20 }, 12]" || top=12
 fi
 
 # aerospace.toml is rendered from the tracked aerospace.toml.in, so the gaps leave the repo clean
@@ -66,6 +75,7 @@ if [ -x "$aero" ]; then
 fi
 
 echo "$next" > "$state"
-[ -n "${main-}" ] && echo "$main" > "$dir/layout_main"
+# only after a done switch, so that a failed one is retried
+[ -n "${main-}" ] && printf '%s\n' "$display" "$screen" > "$where"
 # live switch, no reload (helpers/layout.lua)
 sketchybar --trigger layout_switch LAYOUT="$next"

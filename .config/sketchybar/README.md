@@ -12,10 +12,11 @@
   display changes and the handlers they start (spaces, battery, Bluetooth, display_watch).
 - **Two layouts**: `sbl top|left|toggle` (`layout.sh`) or right click on the Apple logo; state in
   the gitignored file `layout`. `display_watch.lua` runs `layout.sh auto` at load and on
-  display changes: when the main display changed (gitignored `layout_main`), top for the
+  display changes: it puts the bar on the built-in display, or on the main one while the built-in
+  is off (lid closed), and when the bar moved (gitignored `bar_display`), picks top for the
   built-in, left for any other. 3 s after the last display change it runs
   `display_check.sh`, which restarts sketchybar when its display count differs from AeroSpace's
-  (stale display data, see Known limits). The bar shows only on the main display; `layout.sh` sets
+  (stale display data, see Known limits). The bar shows only on that display; `layout.sh` sets
   AeroSpace's `gaps.outer.left`/`top` for it (bar thickness `bar_width`/`bar_height` in
   `settings.lua`).
   - Top: horizontal bar. Left: vertical bar (`settings.bar_width`, cells `settings.cell_width`;
