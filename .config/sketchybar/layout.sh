@@ -57,15 +57,15 @@ esac
 # AeroSpace outer gaps: the usual 10 (left) / 12 (top), plus the bar's thickness
 # (settings.lua) on the display the bar is on. The built-in display keeps 12 on top.
 read -r gap_left gap_top < <(lua -e "s = dofile('$dir/settings.lua')
-  print(s.bar_inset + s.bar_width + 10, s.bar_inset + s.bar_height - s.menu_bar_height + 10)")
+  print(s.bar_inset + s.bar_width + 10, s.bar_inset + s.bar_height + 10)")
+# hidden in both layouts; the setting covers all displays
+osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true'
 [ "${screen-}" = built-in ] && monitor='"built-in"' || monitor=main
 if [ "$next" = left ]; then
   left="[{ monitor.$monitor = $gap_left }, 10]"
   top=12
-  osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true' 
 else
   left=10
-  osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to false'
   [ "$monitor" = main ] && top="[{ monitor.\"built-in\" = 12 }, { monitor.main = $gap_top }, 12]" || top=12
 fi
 

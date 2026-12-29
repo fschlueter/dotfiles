@@ -19,9 +19,8 @@ return {
   theme_source = "terminal",
   paddings = 2,
 
-  -- Top layout: bar thickness (macOS menu bar: 30 pt on the external displays)
+  -- Top layout: bar thickness
   bar_height = 34,
-  menu_bar_height = 30,
   -- Left layout: distances of the bar from the screen's top and bottom edge. On the built-in display the same
   -- as of the tiled windows (top: its menu bar with the notch, 38, and AeroSpace's gap, 12); on others the
   -- auto-hidden menu bar must not cover the bar when it unfolds.
