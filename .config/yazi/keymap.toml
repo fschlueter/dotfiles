@@ -14,7 +14,7 @@ run = 'shell -- ~/.config/yazi/copy-file.sh %s'
 desc = "Copy file(s) to system clipboard"
 
 [[mgr.prepend_keymap]]
-on = ["g", "c"]
+on = ["g", "s"]
 run = "plugin vcs-files"
 desc = "Show Git file changes"
 
