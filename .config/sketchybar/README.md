@@ -47,7 +47,7 @@
 - **Popups** close when the mouse leaves item and popup (`mouse.exited.global`). Their rows
   exist only while the popup is open (`helpers/popup.lua`). From the shell: `sketchybar --trigger popup_toggle ITEM=<item>` toggles the
   popup of `apple`, `front_app`, `spaces.<name>`, `calendar`, `widgets.battery`, `widgets.wifi`,
-  `widgets.bluetooth` or `widgets.amphetamine`; `sketchybar --trigger
+  `widgets.bluetooth`, `widgets.memory` or `widgets.amphetamine`; `sketchybar --trigger
   app_menu_unfold MENU=<n>` unfolds a menu in the open popup of `front_app`.
 - **Helpers** (built into gitignored `bin/` in the background of every load, if changed): `menus` (`-l` lists the front app's menus,
   `-e` the entries of one, `-p` presses an entry, `-s N|owner,name` clicks a menu or menu bar extra; since macOS 26 third-party extras
@@ -76,7 +76,7 @@
 | Apple (`apple.lua`, `apple_menu.lua`) | Apple logo | left: pixel-art menu (Settings, Force Quit, Restart, Shut Down, Apple menu) and theme picker ("Theme: NAME" row unfolds the own themes in `~/.config/ghostty/themes`, click runs `theme NAME`); right: switch layout |
 | Front app (`front_app.lua`, `app_menu.lua`) | app name (left bar: its icon) | left: popup with the app's menus, a click unfolds one (first 30 entries), a click on an entry runs it; submenus and "Show all…" open the native menu; right: native app menu |
 | Spaces (`spaces.lua`) | one cell per AeroSpace workspace: its name, then its apps' icons | click: switch workspace; right: window list |
-| Load (`load.lua`) | network rates, memory available, CPU; GPU only from 80 %. One poll every 5 s; colored above warning levels | – |
+| Load (`load.lua`, `memory_popup.lua`) | network rates, memory available, CPU; GPU only from 80 %. One poll every 5 s; colored above warning levels | click on the memory: popup like oMLX's Memory panel: used / total, bar and values of wired, app, compressed and available memory (from the same poll) |
 | Agents (`agents.lua`) | group beside the spaces: herdr's coding agents, polled every 5 s, a cell with the number for each state: asking something (red), finished in the last 30 minutes and not yet looked at (green), working | click: go to an agent of that state in herdr, again for the next one |
 | Next event (`next_event.lua`) | cell of its own beside the load: title (top bar only) and time left of today's next event, from 90 minutes before; yellow in the last 10; hidden otherwise | click: the calendar's popup |
 | Amphetamine (`helpers/amphetamine.sh`) | cup (dim: no session), time left of a timed session; state polled every 30 s | left: popup with session state, start (durations) / end, Amphetamine's own menu; right: toggle a session |

@@ -24,6 +24,7 @@ if t then
     yellow = s[3],                        -- elevated load
     orange = s[11],                       -- warning
     blue = s[4],                          -- front app
+    magenta = s[5],                       -- compressed memory (memory_popup.lua)
     cyan = s[6],
     white = s[7],
     bg = t.background,
@@ -40,6 +41,7 @@ else
     yellow = 0xffe7c664,
     orange = 0xfff39660,
     blue = 0xff76cce0,
+    magenta = 0xffb39df3,
     cyan = 0xff85d3f2,
     white = 0xffc1c2c9,
     bg = 0xff2c2e34,
