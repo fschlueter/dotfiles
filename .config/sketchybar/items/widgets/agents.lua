@@ -16,7 +16,8 @@ local fresh_time = 30 * 60
 local states = { "blocked", "done", "working" }
 local segments = segment.tail({
   { "agents", { hidden = true, color = colors.magenta, fg = colors.bg, text = icons.agent.robot } },
-  { "agents.blocked", { hidden = true, color = colors.red, fg = colors.bg, props = { update_freq = 5, updates = true } } },
+  { "agents.blocked", { hidden = true, color = colors.alert, fg = 0xffffffff, text_size = 16.0, line_size = 18.0,
+                        props = { update_freq = 5, updates = true } } },
   { "agents.done", { hidden = true, color = colors.green, fg = colors.bg } },
   { "agents.working", { hidden = true } },
 })

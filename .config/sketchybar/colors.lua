@@ -50,6 +50,7 @@ else
   }
 end
 
+c.alert = 0xffff3b30 -- needs the user now, with white text; fixed: in Matrix Contrast no slot is red (slot 1 is lime-yellow)
 c.transparent = 0x00000000
 c.popup = { bg = c.bg, border = c.accent }
 c.with_alpha = with_alpha
