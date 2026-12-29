@@ -43,11 +43,11 @@
 - **Popups** close when the mouse leaves item and popup (`mouse.exited.global`). Their rows
   exist only while the popup is open (`helpers/popup.lua`; the spaces' window list has its own
   code for it). From the shell: `sketchybar --trigger popup_toggle ITEM=<item>` toggles the
-  popup of `apple`, `calendar`, `widgets.battery`, `widgets.wifi`,
-  `widgets.bluetooth` or `widgets.amphetamine`; `sketchybar --trigger swap_menus_and_spaces`
-  the top bar's menu row.
-- **Helpers** (built into gitignored `bin/` on every load): `menus` (`-l`/`-L` list the front app's
-  menus, `-s N|owner,name` clicks a menu or menu bar extra; since macOS 26 third-party extras
+  popup of `apple`, `front_app`, `calendar`, `widgets.battery`, `widgets.wifi`,
+  `widgets.bluetooth` or `widgets.amphetamine`; `sketchybar --trigger
+  app_menu_unfold MENU=<n>` unfolds a menu in the open popup of `front_app`.
+- **Helpers** (built into gitignored `bin/` on every load): `menus` (`-l` lists the front app's menus,
+  `-e` the entries of one, `-p` presses an entry, `-s N|owner,name` clicks a menu or menu bar extra; since macOS 26 third-party extras
   are `Control Centre,<name>` and are found by position in the other apps), event providers `cpu_load`,
   `network_load`, the Swift app `wifi_scan` (runs in the background, pushes Wi-Fi changes).
 - `sketchybar …` and `tools/{barshot,reload,item_diff,item_geom}.sh` are sandbox-excluded in Claude's
@@ -73,7 +73,7 @@
 | Item | Shows | Interactions |
 |---|---|---|
 | Apple (`apple.lua`, `apple_menu.lua`) | Apple logo | left: pixel-art menu (Settings, Force Quit, Restart, Shut Down, Apple menu) and theme picker ("Theme: NAME" row unfolds the own themes in `~/.config/ghostty/themes`, click runs `theme NAME`); right: switch layout |
-| Front app (`front_app.lua`, `menus.lua`) | app name (left bar: its icon) | top: left click shows the app's menu row next to the name; right click / left bar: native app menu |
+| Front app (`front_app.lua`, `app_menu.lua`) | app name (left bar: its icon) | left: popup with the app's menus, a click unfolds one (first 30 entries), a click on an entry runs it; submenus and "Show all…" open the native menu; right: native app menu |
 | Spaces (`spaces.lua`) | one cell per AeroSpace workspace: its name, then its apps' icons | click: switch workspace; right: window list |
 | Load (`load.lua`) | network rates, memory available, CPU; GPU only from 80 %. One poll every 5 s; colored above warning levels | – |
 | Amphetamine (`helpers/amphetamine.sh`) | cup (dim: no session), time left of a timed session; state polled every 30 s | left: popup with session state, start (durations) / end, Amphetamine's own menu; right: toggle a session |
@@ -104,7 +104,7 @@
   and destroys and recreates all of them on every wake and display change, several times per
   wake (v2.24.1 `bar_manager_display_changed`, `bar_draw`). With 136 items one such rebuild took
   1–2 s around wake, during which the bar does not answer. So items exist only while needed:
-  popup rows while the popup is open, the menu row while shown.
+  popup rows only while the popup is open.
   `sketchybar --query bar | jq '.items | length'`: 38.
 - No alias items: sketchybar captures an alias's image every second on its main thread, and
   around wake and unlock single captures took up to a minute (Amphetamine was one until

@@ -58,62 +58,132 @@ void ax_select_menu_option(AXUIElementRef app, int id) {
   }
 }
 
-// Prints the titles of the front app's menus (without the Apple menu), one per
-// line; with `geometry` as "title<TAB>x<TAB>width" (points, from AX position/size).
-void ax_print_menu_options(AXUIElementRef app, bool geometry) {
-  AXUIElementRef menubars_ref = NULL;
-  CFArrayRef children_ref = NULL;
+// The children of an element, or NULL (to release)
+static CFArrayRef ax_children(AXUIElementRef element) {
+  CFTypeRef children = NULL;
+  AXUIElementCopyAttributeValue(element, kAXChildrenAttribute, &children);
+  return children;
+}
 
-  AXError error = AXUIElementCopyAttributeValue(app,
-                                                kAXMenuBarAttribute,
-                                                (CFTypeRef*)&menubars_ref);
-  if (error == kAXErrorSuccess) {
-    error = AXUIElementCopyAttributeValue(menubars_ref,
-                                          kAXVisibleChildrenAttribute,
-                                          (CFTypeRef*)&children_ref   );
-
-    if (error == kAXErrorSuccess) {
-      uint32_t count = CFArrayGetCount(children_ref);
-
-      for (int i = 1; i < count; i++) {
-        AXUIElementRef item = CFArrayGetValueAtIndex(children_ref, i);
-        CFTypeRef title = ax_get_title(item);
-
-        if (title) {
-          // UTF-8 needs up to 3 bytes per UTF-16 unit (CJK titles), plus the NUL
-          CFIndex buffer_len = CFStringGetMaximumSizeForEncoding(CFStringGetLength(title),
-                                                                 kCFStringEncodingUTF8) + 1;
-          char buffer[buffer_len];
-          if (!CFStringGetCString(title, buffer, buffer_len, kCFStringEncodingUTF8)) {
-            CFRelease(title);
-            continue;
-          }
-          if (geometry) {
-            CGPoint position = CGPointZero;
-            CGSize size = CGSizeZero;
-            CFTypeRef position_ref = NULL;
-            CFTypeRef size_ref = NULL;
-            AXUIElementCopyAttributeValue(item, kAXPositionAttribute, &position_ref);
-            AXUIElementCopyAttributeValue(item, kAXSizeAttribute, &size_ref);
-            if (position_ref) {
-              AXValueGetValue(position_ref, kAXValueCGPointType, &position);
-              CFRelease(position_ref);
-            }
-            if (size_ref) {
-              AXValueGetValue(size_ref, kAXValueCGSizeType, &size);
-              CFRelease(size_ref);
-            }
-            printf("%s\t%d\t%d\n", buffer, (int)position.x, (int)size.width);
-          } else {
-            printf("%s\n", buffer);
-          }
-          CFRelease(title);
-        }
-      }
-    }
-    if (menubars_ref) CFRelease(menubars_ref);
-    if (children_ref) CFRelease(children_ref);
+// Menu number id of the app's menu bar (0: Apple menu), or NULL (to release)
+static AXUIElementRef ax_get_menu(AXUIElementRef app, int id) {
+  CFTypeRef menubar = NULL;
+  AXUIElementCopyAttributeValue(app, kAXMenuBarAttribute, &menubar);
+  if (!menubar) return NULL;
+  AXUIElementRef menu = NULL;
+  CFArrayRef menus = ax_children(menubar);
+  if (menus) {
+    if (id >= 0 && id < CFArrayGetCount(menus))
+      menu = (AXUIElementRef)CFRetain(CFArrayGetValueAtIndex(menus, id));
+    CFRelease(menus);
   }
+  CFRelease(menubar);
+  return menu;
+}
+
+// The entries of a menu of the menu bar, or NULL (to release)
+static CFArrayRef ax_get_entries(AXUIElementRef menu) {
+  CFArrayRef entries = NULL;
+  CFArrayRef children = ax_children(menu); // one AXMenu
+  if (children) {
+    if (CFArrayGetCount(children) > 0) entries = ax_children(CFArrayGetValueAtIndex(children, 0));
+    CFRelease(children);
+  }
+  return entries;
+}
+
+// Copies a string value with tabs and newlines as spaces; false if it is no string or an empty one
+static bool to_text(CFTypeRef value, char* buffer, size_t size) {
+  if (!value || CFGetTypeID(value) != CFStringGetTypeID()
+      || !CFStringGetCString(value, buffer, size, kCFStringEncodingUTF8)) return false;
+  for (char* c = buffer; *c; c++) if (*c == '\t' || *c == '\n' || *c == '\r') *c = ' ';
+  return buffer[0] != '\0';
+}
+
+// Prints the app's pid, then "<id><TAB><title>" per menu, without the Apple menu
+void ax_print_menus(AXUIElementRef app) {
+  pid_t pid = 0;
+  AXUIElementGetPid(app, &pid);
+  printf("%d\n", pid);
+  AXUIElementRef menu;
+  for (int id = 1; (menu = ax_get_menu(app, id)); id++) {
+    CFStringRef title = ax_get_title(menu);
+    char text[256];
+    if (to_text(title, text, sizeof(text))) printf("%d\t%s\n", id, text);
+    if (title) CFRelease(title);
+    CFRelease(menu);
+  }
+}
+
+// Prints up to max entries of a menu as "<index><TAB><flags><TAB><shortcut><TAB><title>"; flags: e enabled,
+// s has a submenu, m marked. Left out: separators and the variants shown while Option is held.
+// A last line "more" if there are further entries.
+void ax_print_entries(AXUIElementRef app, int id, int max) {
+  AXUIElementRef menu = ax_get_menu(app, id);
+  if (!menu) return;
+  CFArrayRef entries = ax_get_entries(menu);
+  const void* names[] = { kAXTitleAttribute, kAXEnabledAttribute, kAXMenuItemCmdCharAttribute,
+                          kAXMenuItemCmdModifiersAttribute, kAXMenuItemMarkCharAttribute,
+                          kAXMenuItemPrimaryUIElementAttribute, kAXChildrenAttribute };
+  CFArrayRef attributes = CFArrayCreate(NULL, names, 7, &kCFTypeArrayCallBacks);
+  int printed = 0;
+  for (CFIndex i = 0; entries && i < CFArrayGetCount(entries); i++) {
+    CFArrayRef values = NULL; // in one request; a missing attribute is an AXValue holding the error
+    AXUIElementCopyMultipleAttributeValues(CFArrayGetValueAtIndex(entries, i), attributes, 0, &values);
+    if (!values) continue;
+    char title[512], key[16], mark[16];
+    CFTypeRef enabled = CFArrayGetValueAtIndex(values, 1), mods = CFArrayGetValueAtIndex(values, 3);
+    CFTypeRef primary = CFArrayGetValueAtIndex(values, 5), children = CFArrayGetValueAtIndex(values, 6);
+    if (to_text(CFArrayGetValueAtIndex(values, 0), title, sizeof(title))
+        && (CFGetTypeID(primary) != AXUIElementGetTypeID()
+            || CFEqual(primary, CFArrayGetValueAtIndex(entries, i)))) { // else a variant of another entry
+      if (printed++ == max) {
+        printf("more\n");
+        CFRelease(values);
+        break;
+      }
+      bool sub = CFGetTypeID(children) == CFArrayGetTypeID() && CFArrayGetCount(children) > 0;
+      int mod = 0;
+      if (CFGetTypeID(mods) == CFNumberGetTypeID()) CFNumberGetValue(mods, kCFNumberIntType, &mod);
+      bool has_key = to_text(CFArrayGetValueAtIndex(values, 2), key, sizeof(key)) && (unsigned char)key[0] > ' ';
+      printf("%ld\t%s%s%s\t", i, enabled == kCFBooleanTrue ? "e" : "", sub ? "s" : "",
+             to_text(CFArrayGetValueAtIndex(values, 4), mark, sizeof(mark)) ? "m" : "");
+      if (has_key) printf("%s%s%s%s%s", mod & 4 ? "⌃" : "", mod & 2 ? "⌥" : "", mod & 1 ? "⇧" : "",
+                          mod & 8 ? "" : "⌘", key);
+      printf("\t%s\n", title);
+    }
+    CFRelease(values);
+  }
+  CFRelease(attributes);
+  if (entries) CFRelease(entries);
+  CFRelease(menu);
+}
+
+// Brings the app to the front, then presses entry index of a menu if it still has this title (menus can
+// change after they were listed); index < 0: opens the menu itself. Returns the exit code.
+int ax_press_entry(AXUIElementRef app, int id, int index, char* title) {
+  AXUIElementSetAttributeValue(app, kAXFrontmostAttribute, kCFBooleanTrue);
+  usleep(100000);
+  AXUIElementRef menu = ax_get_menu(app, id);
+  if (!menu) return 1;
+  int result = 1;
+  if (index < 0) {
+    ax_perform_click(menu);
+    result = 0;
+  } else {
+    CFArrayRef entries = ax_get_entries(menu);
+    if (entries && index < CFArrayGetCount(entries)) {
+      AXUIElementRef entry = (AXUIElementRef)CFArrayGetValueAtIndex(entries, index);
+      CFStringRef now = ax_get_title(entry);
+      char text[512];
+      if (to_text(now, text, sizeof(text)) && strcmp(text, title) == 0)
+        result = AXUIElementPerformAction(entry, kAXPressAction) == kAXErrorSuccess ? 0 : 1;
+      if (now) CFRelease(now);
+    }
+    if (entries) CFRelease(entries);
+  }
+  CFRelease(menu);
+  return result;
 }
 
 // The menu bar extra of app `pid` whose x position matches the window's
@@ -261,15 +331,28 @@ AXUIElementRef ax_get_front_app() {
 
 int main (int argc, char **argv) {
   if (argc == 1) {
-    printf("Usage: %s [-l | -L | -s id/alias ]\n", argv[0]);
+    printf("Usage: %s -l                         pid and menus of the front app\n"
+           "       %s -e pid menu max            entries of a menu\n"
+           "       %s -p pid menu [index title]  press an entry, or open the menu\n"
+           "       %s -s menu|alias              open a menu of the front app, or a menu bar extra\n",
+           argv[0], argv[0], argv[0], argv[0]);
     exit(0);
   }
   ax_init();
-  if (strcmp(argv[1], "-l") == 0 || strcmp(argv[1], "-L") == 0) {
+  if (strcmp(argv[1], "-l") == 0) {
     AXUIElementRef app = ax_get_front_app();
     if (!app) return 1;
-    ax_print_menu_options(app, strcmp(argv[1], "-L") == 0);
+    ax_print_menus(app);
     CFRelease(app);
+  } else if (argc >= 4 && (strcmp(argv[1], "-e") == 0 || strcmp(argv[1], "-p") == 0)) {
+    AXUIElementRef app = AXUIElementCreateApplication(atoi(argv[2]));
+    if (!app) return 1;
+    AXUIElementSetMessagingTimeout(app, 2);
+    int id = atoi(argv[3]), result = 0;
+    if (argv[1][1] == 'e') ax_print_entries(app, id, argc > 4 ? atoi(argv[4]) : 1000);
+    else result = ax_press_entry(app, id, argc > 5 ? atoi(argv[4]) : -1, argc > 5 ? argv[5] : NULL);
+    CFRelease(app);
+    return result;
   } else if (argc == 3 && strcmp(argv[1], "-s") == 0) {
     int id = 0;
     if (sscanf(argv[2], "%d", &id) == 1) {
