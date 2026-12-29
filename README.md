@@ -123,7 +123,7 @@ git clone <repo-url> ~/.dotfiles
 4. Creates `~/.config` if missing, so stow links its subfolders instead of the whole directory.
 5. Runs `stow --restow --target=$HOME .`, i.e. links every file in this repo to the same path under `$HOME`.
 
-Extra arguments are passed to stow, e.g. `./install.sh -n -v` for a dry run.
+Extra arguments are passed to stow. `./install.sh -n -v` is a dry run: stow simulates, all other steps are only printed.
 
 Optional: `./install.sh --agents` also clones my private agent configs (needs SSH access; listed in `AGENT_REPOS`): `~/.agents` (shared skills, scripts, Claude Code and pi config) and `~/.claude` (only Claude Code's `settings.json`). An existing directory is kept, since it may hold logins and sessions; only the files the repo tracks are moved to `<dir>.backup-<date>`. A directory that already is a clone is left alone. Afterwards it runs `~/.agents/install-links`, which symlinks the Claude Code config (CLAUDE.md, hooks, mods, themes), skills, scripts and pi configs into `~/.claude` and `~/.pi/agent`.
 

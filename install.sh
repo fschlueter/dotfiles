@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install GNU Stow (macOS: Homebrew, Linux: from source into ~/.local) and symlink this repo into $HOME.
 # On Linux also installs zsh into ~/.local if missing.
-# Usage: ./install.sh [--agents] [stow args], e.g. `./install.sh -n -v` for a dry run.
+# Usage: ./install.sh [--agents] [stow args], e.g. `./install.sh -n -v` for a dry run (changes nothing).
 #   --agents  also clone the private agent config repos (see AGENT_REPOS; needs SSH access)
 #             and run ~/.agents/install-links
 set -euo pipefail
@@ -14,10 +14,22 @@ AGENT_REPOS=(
 )
 
 agents=0
+dry=0
 stow_args=()
 for a in "$@"; do
-    if [[ "$a" == --agents ]]; then agents=1; else stow_args+=("$a"); fi
+    case "$a" in
+        --agents) agents=1 ;;
+        *)
+            # stow's dry run, also in combined short options (-nv)
+            if [[ "$a" == --no || "$a" == --simulate || "$a" =~ ^-[a-zA-Z]*n[a-zA-Z]*$ ]]; then dry=1; fi
+            stow_args+=("$a") ;;
+    esac
 done
+
+# Runs a command; in a dry run only prints it
+run() {
+    if ((dry)); then echo "+ $*"; else "$@"; fi
+}
 
 # Fail early with the full list of missing tools (no sudo here, so they can't be installed for you)
 require() {
@@ -105,21 +117,22 @@ install_agent_repo() {
 # So a previous ~/.local install is found (and the fresh one is usable below)
 export PATH="$HOME/.local/bin:$PATH"
 require git
-command -v stow >/dev/null || install_stow
+command -v stow >/dev/null || run install_stow
 
 if [[ "$OSTYPE" != darwin* ]]; then
-    command -v zsh >/dev/null || install_zsh
+    command -v zsh >/dev/null || run install_zsh
 fi
 
-git -C "$DOTFILES" submodule update --init --recursive
-git -C "$DOTFILES" config core.hooksPath .githooks
+run git -C "$DOTFILES" submodule update --init --recursive
+run git -C "$DOTFILES" config core.hooksPath .githooks
 
 # Stow "folds" missing dirs into a single symlink. Pre-create ~/.config so only its
 # subfolders get linked, otherwise other apps would write their configs into this repo.
 # Same for folders whose apps keep runtime state next to the linked config.
-mkdir -p "$HOME/.config/worktrunk" "$HOME/.config/herdr/plugins/config/hhdebb.herdr-radar" "$HOME/.local/bin"
+run mkdir -p "$HOME/.config/worktrunk" "$HOME/.config/herdr/plugins/config/hhdebb.herdr-radar" "$HOME/.local/bin"
 
 # Host profile: files to leave unlinked on this host (e.g. macOS-only configs on Linux)
+if ((dry)); then DOTFILES_DRY_RUN=1; fi  # hosts/darwin: no python3 link
 # shellcheck disable=SC1091
 DOTFILES_ENV_DIR="$DOTFILES/.env" . "$DOTFILES/.env/host"
 ignore=()
@@ -127,20 +140,24 @@ for r in $DOTFILES_STOW_IGNORE; do ignore+=(--ignore="$r"); done
 
 echo "dotfiles: installing profile '$DOTFILES_PROFILE'"
 cd "$DOTFILES"
-stow --restow --target="$HOME" ${ignore[@]+"${ignore[@]}"} ${stow_args[@]+"${stow_args[@]}"} .
+if command -v stow >/dev/null; then
+    stow --restow --target="$HOME" ${ignore[@]+"${ignore[@]}"} ${stow_args[@]+"${stow_args[@]}"} .
+else
+    echo "+ stow --restow --target=$HOME ."  # dry run, stow not installed yet
+fi
 
 # AeroSpace reads the gitignored aerospace.toml, rendered from aerospace.toml.in (sketchybar/layout.sh re-renders it)
 if [[ "$OSTYPE" == darwin* && ! -f .config/aerospace/aerospace.toml ]]; then
-    .config/aerospace/render.sh
+    run .config/aerospace/render.sh
 fi
 
 if ((agents)); then
     for r in "${AGENT_REPOS[@]}"; do
         # shellcheck disable=SC2086  # "dest url" pair
-        install_agent_repo $r
+        run install_agent_repo $r
     done
     # Link Claude Code config, skills, scripts and pi configs into ~/.claude and ~/.pi (conflicts are reported, not fatal)
     if [[ -x "$HOME/.agents/install-links" ]]; then
-        "$HOME/.agents/install-links" || echo "agents: install-links reported conflicts, see above" >&2
+        run "$HOME/.agents/install-links" || echo "agents: install-links reported conflicts, see above" >&2
     fi
 fi
