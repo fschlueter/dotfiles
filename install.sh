@@ -110,17 +110,18 @@ install_agent_repo() {
     tmp="$(mktemp -d "$dest.clone.XXXXXX")"
     git clone --quiet --no-checkout "$url" "$tmp/repo" || { rm -rf "$tmp"; return 1; }
     mkdir -p "$dest"
-    mv "$tmp/repo/.git" "$dest/.git"
-    rm -rf "$tmp"
 
+    # .git moves into $dest last: until then a re-run after an interruption starts over
     backup="$dest.backup-$(date +%Y%m%d-%H%M%S)"
     while IFS= read -r f; do
         if [[ -e "$dest/$f" || -L "$dest/$f" ]]; then
             mkdir -p "$backup/$(dirname "$f")"
             mv "$dest/$f" "$backup/$f"
         fi
-    done < <(git -C "$dest" ls-tree -r --name-only HEAD)
-    git -C "$dest" reset --quiet --hard HEAD
+    done < <(git -C "$tmp/repo" ls-tree -r --name-only HEAD)
+    git --git-dir="$tmp/repo/.git" --work-tree="$dest" reset --quiet --hard HEAD
+    mv "$tmp/repo/.git" "$dest/.git"
+    rm -rf "$tmp"
 
     use_repo_hooks "$dest"
     echo "agents: cloned $url into $dest"
