@@ -79,7 +79,6 @@
 | Amphetamine (`helpers/amphetamine.sh`) | cup (dim: no session), time left of a timed session; state polled every 30 s | left: popup with session state, start (durations) / end, Amphetamine's own menu; right: toggle a session |
 | Bluetooth | state icon | popup: paired devices (click connects), power toggle, Bluetooth menu |
 | Wi-Fi | icon: slash dim when off, red when not connected; connected: accent / fg / yellow / orange by signal | left: native Wi-Fi menu; right: SSID, hostname, IP, mask, router (click copies) |
-| Volume | speaker icon (dim when muted) | click: Sound settings; scroll: volume |
 | Battery | charge icon and % (color by charge, Low Power Mode) | popup: remaining time, energy mode switch |
 | Calendar (`calendar.lua`, `calendar_popup.lua`) | date and time | popup: world map with day/night, local/UTC/CT clocks, today's events |
 
@@ -106,7 +105,7 @@
   wake (v2.24.1 `bar_manager_display_changed`, `bar_draw`). With 136 items one such rebuild took
   1–2 s around wake, during which the bar does not answer. So items exist only while needed:
   popup rows while the popup is open, the menu row while shown.
-  `sketchybar --query bar | jq '.items | length'`: 39.
+  `sketchybar --query bar | jq '.items | length'`: 38.
 - No alias items: sketchybar captures an alias's image every second on its main thread, and
   around wake and unlock single captures took up to a minute (Amphetamine was one until
   2026-12).

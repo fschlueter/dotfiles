@@ -1,6 +1,5 @@
 -- From the right end (left bar: from the bottom)
 require("items.widgets.battery")
-require("items.widgets.volume")
 require("items.widgets.wifi")
 require("items.widgets.bluetooth")
 require("items.widgets.amphetamine")

@@ -10,7 +10,6 @@ return {
     _0 = "\u{F0083}",
     charging = "\u{F0084}",
   },
-  volume = { high = "\u{F057E}", medium = "\u{F0580}", low = "\u{F057F}", off = "\u{F075F}" },
   wifi = { connected = "\u{F05A9}", disconnected = "\u{F05AA}", router = "\u{F0469}" },
   coffee = { on = "\u{F0176}", off = "\u{F06CA}" },
   load = { cpu = "\u{F061A}", gpu = "\u{F0379}", memory = "\u{F035B}" },
