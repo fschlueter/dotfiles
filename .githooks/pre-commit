@@ -7,6 +7,7 @@
 # 5. text files end with a newline
 # 6. sketchybar Lua: no item added with empty props; no new blocking io.popen/os.execute
 # 7. aerospace.toml (rendered, gitignored) has no edits besides the gaps; then re-rendered from the .in
+# The file lists use --no-renames: a renamed file counts as added, under its new path.
 # Bypass a false positive with `git commit --no-verify`.
 fail=0
 
@@ -22,7 +23,7 @@ else
     patterns+='|xox[baprs]-[A-Za-z0-9-]{10,}'
     patterns+='|(api[_-]?key|secret|token|passw(or)?d)[A-Za-z0-9_]*["'"'"']?[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"'$ ]{12,}["'"'"']'
 
-    hits=$(git diff --cached --no-color -U0 --diff-filter=ACM | grep -nE '^\+[^+]' | grep -iE -e "$patterns")
+    hits=$(git diff --cached --no-color -U0 --diff-filter=ACMR | grep -nE '^\+[^+]' | grep -iE -e "$patterns")
     if [[ -n "$hits" ]]; then
         echo "pre-commit: possible secret in staged changes:" >&2
         echo "$hits" | cut -c1-160 >&2
@@ -48,13 +49,13 @@ while IFS= read -r f; do
     if [[ $shells == *bash* ]] && command -v shellcheck >/dev/null; then
         git show ":$f" | shellcheck -f gcc - | sed "s|^-:|$f:|" | grep . >&2 && fail=1
     fi
-done < <(git diff --cached --name-only --diff-filter=ACM)
+done < <(git diff --cached --name-only --no-renames --diff-filter=ACM)
 
 # --- 3. Lua files
 if command -v luac >/dev/null; then
     while IFS= read -r f; do
         git show ":$f" | luac -p - 2>&1 | sed "s|^luac: stdin:|$f:|" | grep . >&2 && fail=1
-    done < <(git diff --cached --name-only --diff-filter=ACM -- '*.lua')
+    done < <(git diff --cached --name-only --no-renames --diff-filter=ACM -- '*.lua')
 fi
 
 # --- 4. Python files
@@ -70,7 +71,7 @@ if command -v python3 >/dev/null; then
             printf '%s\n' "$out" >&2
             fail=1
         fi
-    done < <(git diff --cached --name-only --diff-filter=ACM)
+    done < <(git diff --cached --name-only --no-renames --diff-filter=ACM)
 fi
 
 # --- 5. Final newline (text files; numstat prints "-" for binary ones)
@@ -78,7 +79,7 @@ while IFS=$'\t' read -r added _ f; do
     [[ $added == - || $f == .config/nvim/lazyvim.json ]] && continue  # binary; written by LazyVim
     [[ "$(git ls-files -s -- "$f")" == 1[26]0000* ]] && continue  # symlink (its target has no newline) or submodule
     [[ -n "$(git show ":$f" | tail -c1)" ]] && { echo "$f: no newline at end of file" >&2; fail=1; }
-done < <(git diff --cached --numstat --diff-filter=ACM)
+done < <(git diff --cached --numstat --no-renames --diff-filter=ACM)
 
 # --- 6. sketchybar Lua (reasons: .config/sketchybar/README.md, Known limits)
 while IFS= read -r f; do
@@ -87,7 +88,7 @@ while IFS= read -r f; do
     # added lines only; a load-time call that must block is marked "-- blocking: <reason>"
     git diff --cached --no-color -U0 -- "$f" | grep -E '^\+[^+]' | grep -E 'io\.popen|os\.execute' \
         | grep -v -- '-- blocking:' | sed "s|^+|$f: blocks Lua, use sbar.exec: |" | grep . >&2 && fail=1
-done < <(git diff --cached --name-only --diff-filter=ACM -- '.config/sketchybar/*.lua')
+done < <(git diff --cached --name-only --no-renames --diff-filter=ACM -- '.config/sketchybar/*.lua')
 
 # --- 7. AeroSpace config (.config/aerospace/render.sh)
 render=.config/aerospace/render.sh
