@@ -3,7 +3,7 @@
 # Usage: macos/setup.sh [-n] [STEP ...]   (-n: only print the commands; default: all steps, in this order)
 #   fonts     sketchybar-app-font (pinned) and the agent logos of herdr-radar, into ~/Library/Fonts
 #   sbarlua   SbarLua (sketchybar's Lua module), built from a pinned commit into ~/.local/share/sketchybar_lua
-#   launchd   my LaunchAgents: AeroSpace session save, key remapping
+#   launchd   my LaunchAgents: key remapping
 #   defaults  macOS settings: Dock, Finder, keyboard, trackpad, appearance (some need a new login)
 #   yazi      yazi's plugins, and my own one, fit.yazi (private repo: needs the GitHub SSH key)
 #   herdr     herdr plugins (asks before each GitHub one) and agent integrations, git setup of the herdr-radar submodule
@@ -89,7 +89,7 @@ step_sbarlua() {
 step_launchd() {
     local src label dest dir="$HOME/Library/LaunchAgents"
     run mkdir -p "$dir"
-    for src in "$MACOS"/launchd/*.plist "$DOTFILES"/.config/aerospace/*.plist; do
+    for src in "$MACOS"/launchd/*.plist; do
         label="$(basename "$src" .plist)"
         dest="$dir/$label.plist"
         if [[ -e $dest || -L $dest ]]; then

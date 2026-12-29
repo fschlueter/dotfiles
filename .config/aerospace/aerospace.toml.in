@@ -11,8 +11,6 @@ config-version = 2
 after-startup-command = [
   # Window borders, colored from the Ghostty theme (~/.config/borders/bordersrc)
   'exec-and-forget borders',
-  # Restore the previous window->workspace layout on startup
-  'exec-and-forget /bin/bash -lc ~/.config/aerospace/restore-session.sh',
 ]
 
 # Start AeroSpace at login
@@ -249,9 +247,6 @@ f = [
 #s = ['layout sticky tiling', 'mode main']
 
 b = ["balance-sizes", "mode main"]
-
-# Session save / restore (see scripts in ~/.config/aerospace/)
-s = ['exec-and-forget /bin/bash -lc ~/.config/aerospace/save-session.sh', 'mode main']
 
 alt-shift-h = ['join-with left', 'mode main']
 alt-shift-j = ['join-with down', 'mode main']
