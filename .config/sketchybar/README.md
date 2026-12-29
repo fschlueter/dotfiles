@@ -81,7 +81,8 @@
 | Next event (`next_event.lua`) | between Amphetamine and the load, on blue: title (top bar only) and time left of today's next event, from 90 minutes before; yellow in the last 10; hidden otherwise | click: the calendar's popup |
 | Amphetamine (`helpers/amphetamine.sh`) | cup (dim: no session), time left of a timed session; state polled every 30 s | left: popup with session state, start (durations) / end, Amphetamine's own menu; right: toggle a session |
 | Bluetooth | state icon | popup: paired devices (click connects), power toggle, Bluetooth menu |
-| Wi-Fi | icon: slash dim when off, red when not connected; connected: accent / fg / yellow / orange by signal | left: native Wi-Fi menu; right: SSID, hostname, IP, mask, router (click copies) |
+| Wi-Fi | icon: slash dim when off, red when not connected; connected: accent / fg / yellow / orange by signal | left: native Wi-Fi menu; right: SSID, hostname, IP, mask, router (click copies), eduVPN's state (click disconnects, or opens the app; right click always opens it) |
+| eduVPN (`wifi.lua`) | icon beside Wi-Fi, only while the eduVPN app's VPN is connected; polled every 5 s (`scutil --nc list`) | click: the Wi-Fi popup |
 | Battery | charge icon and % (color by charge, Low Power Mode) | popup: remaining time, energy mode switch |
 | Calendar (`calendar.lua`, `calendar_popup.lua`) | date and time | popup: world map with day/night, local/UTC/CT clocks, today's events |
 
@@ -108,7 +109,7 @@
   wake (v2.24.1 `bar_manager_display_changed`, `bar_draw`). With 136 items one such rebuild took
   1–2 s around wake, during which the bar does not answer. So items exist only while needed:
   popup rows only while the popup is open.
-  `sketchybar --query bar | jq '.items | length'`: 38.
+  `sketchybar --query bar | jq '.items | length'`: 45.
 - No alias items: sketchybar captures an alias's image every second on its main thread, and
   around wake and unlock single captures took up to a minute (Amphetamine was one until
   2026-12).

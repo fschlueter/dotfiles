@@ -11,6 +11,7 @@ return {
     charging = "\u{F0084}",
   },
   wifi = { connected = "\u{F05A9}", disconnected = "\u{F05AA}", router = "\u{F0469}" },
+  vpn = "\u{F0582}",
   coffee = { on = "\u{F0176}", off = "\u{F06CA}" },
   load = { cpu = "\u{F061A}", gpu = "\u{F0379}", memory = "\u{F035B}" },
   agent = { robot = "\u{F06A9}", blocked = "\u{F02D7}", done = "\u{F012C}", working = "\u{F0493}" },

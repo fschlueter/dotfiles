@@ -25,7 +25,8 @@ local current_ssid = ""
 
 -- Left click: the native Wi-Fi menu of Control Centre (the menu bar item, also when the menu
 -- bar is hidden; the alias is localized, see `sketchybar --query default_menu_items`).
--- Right click: popup with the connection details (click a row to copy it).
+-- Right click: popup with the connection details (click a row to copy it) and eduVPN's state (a click
+-- disconnects, or opens the app; a right click always opens it).
 -- The rows exist only while the popup is open (helpers/popup.lua).
 local p = popup(wifi)
 
@@ -66,6 +67,30 @@ local function detail_row(name, title, cmd, max_chars)
   sbar.exec(cmd, p.live(function(result) row:set({ label = result }) end))
 end
 
+-- eduVPN: a quiet cell, visible only while the VPN is connected (click: the popup), and a row in the popup.
+-- macOS lists the VPN services of all apps with their bundle id, so other VPNs and utun interfaces do not count:
+-- * (Disconnected)   <service id> VPN (org.eduvpn.app) "<name>" [VPN:org.eduvpn.app]
+local list_vpns = "/usr/sbin/scutil --nc list" -- about 15 ms
+local vpn = segment.add("widgets.vpn", { text = icons.vpn, hidden = true, props = { update_freq = 5, updates = true } })
+local vpn_state, vpn_service, vpn_row
+local function vpn_is_on() return vpn_state == "Connected" or vpn_state == "Connecting" end
+
+-- The row names what a click does, since the other rows copy their value
+local function draw_vpn()
+  vpn.update({ hidden = vpn_state ~= "Connected" })
+  if not p.is_open then return end
+  vpn_row:set({ label = { string = (vpn_state or "Not set up") .. " · " .. (vpn_is_on() and "disconnect" or "open app") } })
+end
+
+local function read_vpn(out, exit_code)
+  if exit_code ~= 0 then return end -- keeps the last state
+  local line = tostring(out):match("[^\n]*%[VPN:org%.eduvpn%.app%]") or ""
+  vpn_state, vpn_service = line:match("%((%a+)%)%s+([%x-]+)")
+  draw_vpn()
+end
+vpn.item:subscribe({ "routine", "forced" }, function() sbar.exec(list_vpns, read_vpn) end)
+vpn.item:subscribe("mouse.clicked", p.toggle)
+
 function p.build()
   p.row("header", {
     icon = {
@@ -96,6 +121,21 @@ function p.build()
              "networksetup -getinfo Wi-Fi | awk -F 'Subnet mask: ' '/^Subnet mask: / {print $2}'")
   detail_row("router", "Router:",
              "networksetup -getinfo Wi-Fi | awk -F 'Router: ' '/^Router: / {print $2}'")
+  vpn_row = p.button("eduvpn", {
+    icon = { align = "left", string = "eduVPN:", width = 80 },
+    label = { width = popup_width - 80, align = "right" },
+    background = { height = 26 },
+  }, function(env)
+    if vpn_is_on() and env.BUTTON ~= "right" then
+      vpn_row:set({ label = { string = "Disconnecting…" } })
+      -- the state may change only after stop has returned
+      return sbar.exec("/usr/sbin/scutil --nc stop " .. vpn_service .. "; sleep 1; " .. list_vpns, read_vpn)
+    end
+    p.close() -- the app comes to the front
+    sbar.exec("open -b org.eduvpn.app") -- to connect: the tunnel refuses a start from outside the app
+  end)
+  draw_vpn()
+  sbar.exec(list_vpns, read_vpn)
 end
 
 local function on_click(env)
