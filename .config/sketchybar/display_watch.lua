@@ -11,7 +11,10 @@ local log = require("wake_log")
 local gen = 0
 watcher:subscribe("display_change", function(_)
   log("display_watch: layout.sh auto")
-  sbar.exec(cmd, function() log("display_watch: layout.sh done") end)
+  sbar.exec(cmd, function()
+    log("display_watch: layout.sh done")
+    require("items.panel").fit()
+  end)
   gen = gen + 1
   local mine = gen
   sbar.delay(3, function() if gen == mine then sbar.exec(check) end end)

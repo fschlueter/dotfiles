@@ -177,11 +177,12 @@ function M.path(name, opts)
         align = left and "center" or "left",
         padding_left = left and 0 or opts.pad_left,
         padding_right = left and 0 or opts.pad_right,
-        y_offset = left and before and M.cell_offset or 0,
+        y_offset = left and (before and M.cell_offset or -2) or 0,
       },
       label = { drawing = not left },
-      background = left and before and M.edge("down", M.cell_height, opts.color, before)
-        or { color = opts.color, height = left and text_height or M.height, image = { drawing = false } },
+      background = not left and { color = opts.color, height = M.height, image = { drawing = false } }
+        or before and M.edge("down", M.cell_height, opts.color, before)
+        or M.edge("top", text_height + cap_depth, opts.color, colors.bg, cap_depth), -- the bar's round end
     })
   end)
   return item
@@ -210,14 +211,16 @@ function M.tip(name, position, glyph, color)
   return tip
 end
 
--- A round end of the bar: "left" (left bar: the top) or "right" (the bottom)
+-- A round end of the bar: "left" (only on the top bar, see M.path) or "right" (left bar: the bottom)
 function M.cap(side, color)
   local cap = M.tip("cap." .. side, side, M.glyphs["cap_" .. side], color)
   if side == "left" then cap:set({ icon = { padding_right = -2 } }) end
   layout.on(function(left)
-    if not left then return end
-    cap:set({ background = side == "left" and M.edge("top", cap_depth, color, colors.bg, cap_depth)
-      or M.edge("bottom", cap_depth, colors.bg, color, cap_depth) })
+    if side == "left" then
+      cap:set({ drawing = not left })
+    elseif left then
+      cap:set({ background = M.edge("bottom", cap_depth, colors.bg, color, cap_depth) })
+    end
   end)
 end
 
