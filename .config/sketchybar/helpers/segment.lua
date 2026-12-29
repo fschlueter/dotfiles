@@ -37,7 +37,7 @@ local text_height, text_height2 = 22, 32 -- with one and two lines
 M.cell_height = text_height + M.arrow_depth
 M.cell_offset = -M.arrow_depth / 2
 local cap_depth = 12
-local pill_gap = 14 -- empty space between a pill and the row beside it
+local pill_gap = { left = 40, right = 14 } -- empty space between a pill and the row beside it, by side
 
 -- Left bar: background properties of a cell with an image at its top edge, in the color above it. shape: see
 -- pixel_art.write_edge; between equal colors the arrow is only a line.
@@ -101,7 +101,7 @@ local function draw(s, before, pill)
   if key == s.sent then return end
   s.sent = key
   local props = { drawing = not s.hidden, label = { color = s.fg } }
-  if pill then props.padding_left = pill.position == "left" and not before and pill_gap or 0 end
+  if pill then props.padding_left = pill.position == "left" and not before and pill_gap.left or 0 end
   if form == "top" then
     local thin = before == s.color -- same color: a thin line instead of an invisible arrow
     props.label.string = s.text
@@ -252,7 +252,7 @@ function M.pill(name, position, cells)
   local pill = { cells = {}, position = position }
   local function add_tip()
     pill.tip = M.tip(name .. ".end", position, M.glyphs.cap_right, colors.strip)
-    pill.tip:set({ drawing = false, padding_right = position == "right" and pill_gap or 0 })
+    pill.tip:set({ drawing = false, padding_right = position == "right" and pill_gap.right or 0 })
   end
   if position == "right" then add_tip() end
   for i, cell in ipairs(cells) do pill.cells[i] = new(cell[1], cell[2], position) end
