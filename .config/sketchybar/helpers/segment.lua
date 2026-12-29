@@ -34,27 +34,29 @@ local cell_height2 = 32 + M.arrow_depth -- with two lines
 local cap_depth = 12
 
 -- Left bar: background properties with an image at the cell's top edge in the color above it (none: no image).
--- shape: see pixel_art.write_edge; between equal colors the arrow is only a line.
+-- shape: see pixel_art.write_edge; between equal colors the arrow is only a line. Below a transparent color
+-- the image is the cell itself, cut off at the shape.
 local written = {}
 function M.edge(shape, height, color, above, depth)
   if not above then return { color = color, height = height, image = { drawing = false } } end
-  local thin = above == color
-  local name = string.format("edge_%s_%d_%08x%s.png", shape, height, thin and colors.dim or above, thin and "_thin" or "")
+  local thin, cut = above == color, above == colors.transparent
+  local paint = thin and colors.dim or cut and color or above
+  local name = string.format("edge_%s_%d_%08x%s.png", shape, height, paint, thin and "_thin" or cut and "_cut" or "")
   local path = pixel_art.dir .. "/" .. name
   if not written[name] then
     written[name] = pixel_art.write_edge(path, settings.cell_width, height, depth or M.arrow_depth, shape,
-                                         thin and colors.dim or above, thin)
+                                         paint, thin, cut)
   end
-  return { color = color, height = height,
+  return { color = cut and colors.transparent or color, height = height,
            image = { drawing = true, string = path, scale = 0.5, corner_radius = 0, border_width = 0 } }
 end
 
--- Color of the next visible segment to the left, or the bar's
+-- Color of the next visible segment to the left (left bar: above), or the bar's
 local function neighbour(i)
   for j = i + 1, #segments do
     if not segments[j].hidden then return segments[j].color end
   end
-  return colors.bg
+  return layout.is_left() and colors.transparent or colors.bg
 end
 
 local function structure(s, left)
@@ -197,8 +199,8 @@ function M.cap(side, color)
       cap:set({ icon = { drawing = true }, label = { drawing = false }, background = { drawing = false } })
       return
     end
-    local background = side == "left" and M.edge("top", cap_depth, color, colors.bg, cap_depth)
-      or M.edge("bottom", cap_depth, colors.bg, color, cap_depth)
+    local background = side == "left" and M.edge("top", cap_depth, color, colors.transparent, cap_depth)
+      or M.edge("bottom", cap_depth, colors.transparent, color, cap_depth)
     background.drawing = true
     cap:set({ icon = { drawing = false }, background = background,
               label = { drawing = true, string = "", width = settings.cell_width, padding_left = 0, padding_right = 0 } })

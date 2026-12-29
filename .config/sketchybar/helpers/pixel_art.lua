@@ -93,9 +93,10 @@ local shapes = {
 }
 
 -- Writes the top edge of a vertical bar's cell of w x h pt (draw it at scale 0.5): color fills the area
--- above the shape, which is depth pt high; the rest is transparent. thin: only the shape's outline.
+-- above the shape, which is depth pt high; the rest is transparent. thin: only the shape's outline;
+-- below: the area below the shape instead.
 -- Shapes: down, up, bottom (a bar end rounded at the bottom), top (leaves out one rounded at the top).
-function M.write_edge(path, w, h, depth, shape, color, thin)
+function M.write_edge(path, w, h, depth, shape, color, thin, below)
   w, h, depth = 2 * w, 2 * h, 2 * depth
   local function edge(x)
     local from_middle = math.abs(x - 0.5 - w / 2)
@@ -109,7 +110,8 @@ function M.write_edge(path, w, h, depth, shape, color, thin)
     if thin then bottom = 2.5 + bottom * (1 - 3 / depth) end -- keeps the line inside the cell
     local cover = bottom - y + 1
     if thin then cover = math.min(cover, y - bottom + 2.5) end
-    return colors.with_alpha(color, math.max(0, math.min(1, cover)))
+    cover = math.max(0, math.min(1, cover))
+    return colors.with_alpha(color, below and 1 - cover or cover)
   end)
 end
 

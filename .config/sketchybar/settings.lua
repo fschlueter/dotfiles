@@ -9,8 +9,9 @@ local function read_layout()
   return layout == "left" and "left" or "top"
 end
 
-local bar_width = 46 -- layout.sh reads it too
-local cell_background_inset = 3
+-- Left layout; layout.sh reads both for the window gap
+local cell_width = 40
+local cell_margin = 8 -- between the screen edge and the cells
 
 return {
   layout = read_layout(),
@@ -20,12 +21,13 @@ return {
 
   -- Top layout: bar thickness (macOS menu bar: 30 pt on the external displays)
   bar_height = 38,
-  -- Left layout: the bar starts this far below the screen's top edge, so the auto-hidden
+  -- Left layout: the cells start this far below the screen's top edge, so the auto-hidden
   -- macOS menu bar doesn't cover it when it unfolds (bar.lua)
   menu_bar_height = 30,
-  -- Left layout: cells are this much narrower than the bar.
-  bar_width = bar_width,
-  cell_width = bar_width - 2 * cell_background_inset,
+  -- Left layout: the cells are centred in the (invisible) bar
+  bar_width = cell_width + 2 * cell_margin,
+  cell_width = cell_width,
+  cell_margin = cell_margin,
 
   -- One monospaced Nerd Font for everything, as in Ghostty; it holds the icons and the powerline glyphs too.
   -- Its only weights are Regular and Bold. App icons use sketchybar-app-font.

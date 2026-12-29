@@ -17,7 +17,7 @@
   built-in, left for any other. 3 s after the last display change it runs
   `display_check.sh`, which restarts sketchybar when its display count differs from AeroSpace's
   (stale display data, see Known limits). The bar shows only on that display; `layout.sh` sets
-  AeroSpace's `gaps.outer.left`/`top` for it (bar thickness `bar_width`/`bar_height` in
+  AeroSpace's `gaps.outer.left`/`top` for it (`cell_width`, `cell_margin`, `bar_height` in
   `settings.lua`).
   - Top: horizontal bar. Left: vertical bar (`settings.bar_width`, cells `settings.cell_width`;
     narrow, so texts of more than an icon take two lines). Position `left` stacks from the top, `right` from
@@ -36,7 +36,8 @@
   a segment is quiet (`colors.strip`) or takes a color when something needs attention. On the left bar the arrows point
   down from the top and up from the bottom: images at the top edge of each cell (`segment.edge`, drawn by
   `pixel_art.write_edge`). Icons are Nerd Font glyphs
-  (`icons.lua`). The bar is opaque, since the arrows are painted on its background color.
+  (`icons.lua`). The top bar is opaque, since its arrows are painted on its background color; the left one
+  is invisible, its cells float.
 - **Popups on another display**: sketchybar draws popups only on the active display, so opening one first focuses
   the bar's display (`helpers/bar_display.lua`).
 - **Colors** follow the Ghostty theme selected with `theme` (see the repo's AGENTS.md):

@@ -245,7 +245,7 @@ local function draw()
     sent[strip_end] = ends
     sbar.set("front_app", { label = { background = { color = first } } })
     strip_end:set({ icon = { color = prev } })
-    if left then strip_end:set({ background = segment.edge("down", segment.arrow_depth, colors.bg, prev) }) end
+    if left then strip_end:set({ background = segment.edge("down", segment.arrow_depth, colors.transparent, prev) }) end
   end
 end
 
