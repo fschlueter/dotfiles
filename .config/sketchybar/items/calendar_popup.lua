@@ -230,7 +230,6 @@ return function(cal)
     if os.time() - last_render >= map_interval then render_map(show_map) end
   end
 
-  render_map(show_map) -- at load, so the first opening has a map
   cal:subscribe("mouse.clicked", p.toggle)
   -- keeps clocks and day/night current while the popup is open; the caller
   -- runs it from its own routine handler (a second cal:subscribe("routine")
