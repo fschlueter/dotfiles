@@ -290,7 +290,6 @@ AXUIElementRef ax_get_extra_menu_item(char* alias) {
 
 extern int SLSMainConnectionID();
 extern void SLSSetMenuBarVisibilityOverrideOnDisplay(int cid, int did, bool enabled);
-extern void SLSSetMenuBarVisibilityOverrideOnDisplay(int cid, int did, bool enabled);
 extern void SLSSetMenuBarInsetAndAlpha(int cid, double u1, double u2, float alpha);
 void ax_select_menu_extra(char* alias) {
   AXUIElementRef item = ax_get_extra_menu_item(alias);

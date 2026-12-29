@@ -31,9 +31,11 @@ local function parse(text)
   return t
 end
 
+local names = {} -- which -> file name of the theme
 local function load(which)
   local file = (read("'" .. theme_cmd .. "' --file " .. which .. " 2>/dev/null", true) or "")
     :gsub("%s+$", "")
+  names[which] = file:match("[^/]+$")
   local text = file ~= "" and read(file) or nil
   return text and parse(text) or nil
 end
@@ -44,12 +46,8 @@ local function load_file(path)
   return text and parse(text) or nil
 end
 
--- Name of the selected theme (`which` as in load), or nil
-local function name(which)
-  local n = (read("'" .. theme_cmd .. "' --name " .. which .. " 2>/dev/null", true) or "")
-    :gsub("%s+$", "")
-  return n ~= "" and n or nil
-end
+-- Name of the theme read by load(which), or nil
+local function name(which) return names[which] end
 
 -- What the watcher in theme_watch.lua checks for changes: the selection state
 -- files and the repo's own themes

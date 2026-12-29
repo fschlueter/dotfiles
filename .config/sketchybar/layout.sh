@@ -56,16 +56,17 @@ esac
 
 # AeroSpace outer gaps: the usual 10 (left) / 12 (top), plus the bar's thickness
 # (settings.lua) on the display the bar is on. The built-in display keeps 12 on top.
+read -r gap_left gap_top < <(lua -e "s = dofile('$dir/settings.lua')
+  print(s.cell_width + s.cell_margin + 10, s.bar_height - s.menu_bar_height + 12)")
 [ "${screen-}" = built-in ] && monitor='"built-in"' || monitor=main
 if [ "$next" = left ]; then
-  cells="$(sed -n 's/^local cell_[a-z]* = \([0-9]*\).*/\1/p' "$dir/settings.lua" | paste -sd+ -)"
-  left="[{ monitor.$monitor = $((cells + 10)) }, 10]"
+  left="[{ monitor.$monitor = $gap_left }, 10]"
   top=12
   osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true' 
 else
   left=10
   osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to false'
-  [ "$monitor" = main ] && top="[{ monitor.\"built-in\" = 12 }, { monitor.main = 20 }, 12]" || top=12
+  [ "$monitor" = main ] && top="[{ monitor.\"built-in\" = 12 }, { monitor.main = $gap_top }, 12]" || top=12
 fi
 
 # aerospace.toml is rendered from the tracked aerospace.toml.in, so the gaps leave the repo clean

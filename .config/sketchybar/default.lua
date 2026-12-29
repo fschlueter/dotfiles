@@ -13,7 +13,6 @@ sbar.default({
     color = colors.fg,
     padding_left = settings.paddings,
     padding_right = settings.paddings,
-    background = { image = { corner_radius = 9 } },
   },
   label = {
     font = {
@@ -29,12 +28,7 @@ sbar.default({
     height = 26,
     corner_radius = 0,
     border_width = 0,
-    border_color = colors.bg2,
-    image = {
-      corner_radius = 9,
-      border_color = colors.dim,
-      border_width = 1
-    }
+    border_color = colors.bg2
   },
   popup = {
     background = {

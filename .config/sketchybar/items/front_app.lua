@@ -3,11 +3,12 @@ local layout = require("helpers.layout")
 local segment = require("helpers.segment")
 local front_app_name = require("helpers.front_app_name")
 local app_menu = require("items.app_menu")
+local menus = require("helpers.shell").menus
 
 -- The focused app, as the path in the prompt. Top: name (icon) and arrow (label); left: the app's icon in a cell.
 -- Left click: popup with the app's menus (items/app_menu.lua), right click: the native app menu.
 local front_app = segment.path("front_app", {
-  color = colors.blue, before = colors.white, after = colors.strip, -- white: Apple, strip: the spaces
+  color = colors.blue,
   pad_left = 7, pad_right = 7,
   props = { updates = true },
 })
@@ -47,7 +48,7 @@ end)
 local menu = app_menu(front_app)
 front_app:subscribe("mouse.clicked", function(env)
   if env.BUTTON == "right" then
-    sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -s 1")
+    sbar.exec(menus .. " -s 1")
   else
     menu.on_toggle()
   end

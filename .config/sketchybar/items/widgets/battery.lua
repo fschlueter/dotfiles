@@ -140,8 +140,7 @@ battery:subscribe({"routine", "power_source_change", "system_woke"}, function(en
     end
     if low_power and color == colors.green then color = colors.yellow end
 
-    local percent = (charge or "?") .. "%"
-    seg.update({ text = icon .. " " .. percent, left = icon, left2 = percent, color = color })
+    seg.update({ lines = { icon, (charge or "?") .. "%" }, color = color })
   end)
 end)
 

@@ -11,7 +11,7 @@
 --   p.is_open
 --   p.live(fn)        for callbacks of sbar.exec / sbar.delay: fn runs only while the opening
 --                     that started it is still open (its rows exist)
---   p.hover(row), p.separator(width)   common rows
+--   p.button(id, props, on_click), p.hover(row), p.separator(width)   common rows
 -- The popup closes when the mouse leaves item and popup. From the shell (screenshots, tests):
 -- `sketchybar --trigger popup_toggle ITEM=<anchor>` calls p.on_toggle (default: p.toggle).
 local colors = require("colors")
@@ -69,6 +69,17 @@ return function(anchor)
     row:subscribe("mouse.exited", function()
       row:set({ background = { color = colors.transparent } })
     end)
+  end
+
+  -- A clickable row, highlighted under the mouse (on_click nil: neither)
+  function p.button(id, props, on_click)
+    props.background.color = colors.transparent
+    local row = p.row(id, props)
+    if on_click then
+      row:subscribe("mouse.clicked", on_click)
+      p.hover(row)
+    end
+    return row
   end
 
   -- A thin line across the popup

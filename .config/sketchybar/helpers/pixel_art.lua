@@ -86,24 +86,21 @@ function M.write_arrow(path, height, color, thin)
   end)
 end
 
--- Shapes of write_edge: depth (0 to 1) of the painted part at u, the distance from the middle (0) to a side (1)
-local shapes = {
-  down = function(u) return 1 - u end, -- arrow pointing down
-  up = function(u) return u end,       -- its counterpart: leaves out an arrow pointing up
-}
-
--- Writes the top edge of a vertical bar's cell of w x h pt (draw it at scale 0.5): color fills the area
--- above the shape, which is depth pt high; the rest is transparent. thin: only the shape's outline;
--- below: the area below the shape instead.
--- Shapes: down, up, bottom (a bar end rounded at the bottom), top (leaves out one rounded at the top).
+-- Writes the top edge of a vertical bar's cell, w x h pt (draw it at scale 0.5): color fills the area above the
+-- shape, which is depth pt high; the rest is transparent. thin: only the shape's outline; below: the area
+-- below the shape instead.
+-- Shapes: "down" (an arrow) and "bottom" (a round end); "up" and "top" leave out the same, turned upside down.
 function M.write_edge(path, w, h, depth, shape, color, thin, below)
   w, h, depth = 2 * w, 2 * h, 2 * depth
+  local round, inverse = shape == "bottom" or shape == "top", shape == "up" or shape == "top"
   local function edge(x)
     local from_middle = math.abs(x - 0.5 - w / 2)
-    if shapes[shape] then return depth * shapes[shape](from_middle / (w / 2)) end
-    local dx = math.max(0, from_middle - (w / 2 - depth)) -- into the round corner (radius: depth)
-    local y = math.sqrt(math.max(0, depth ^ 2 - dx ^ 2))
-    return shape == "bottom" and y or depth - y
+    local y = depth * (1 - from_middle / (w / 2))
+    if round then
+      local dx = math.max(0, from_middle - (w / 2 - depth)) -- into the round corner (radius: depth)
+      y = math.sqrt(math.max(0, depth ^ 2 - dx ^ 2))
+    end
+    return inverse and depth - y or y
   end
   return write(path, w, h, function(x, y)
     local bottom = edge(x)
@@ -123,7 +120,7 @@ function M.icon(path)
     width = 44,
     background = {
       color = 0x00000000,
-      image = { string = path, padding_left = 8, scale = 1.5, corner_radius = 0, border_width = 0 },
+      image = { string = path, padding_left = 8, scale = 1.5 },
     },
   }
 end

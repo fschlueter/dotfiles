@@ -2,7 +2,7 @@ local icons = require("icons")
 local colors = require("colors")
 local segment = require("helpers.segment")
 local popup = require("helpers.popup")
-local quote = require("helpers.shell").quote
+local shell = require("helpers.shell")
 
 local popup_width = 290
 
@@ -36,7 +36,7 @@ local function copy_label_to_clipboard(env)
   local label = (sbar.query(name).label or {}).value  -- no "label" when a query fails
   if not label then return end
   copying[name] = true
-  sbar.exec("printf %s " .. quote(label) .. " | pbcopy")
+  sbar.exec("printf %s " .. shell.quote(label) .. " | pbcopy")
   sbar.set(name, { label = { string = icons.clipboard, align="center" } })
   local restore = p.live(function()
     sbar.set(name, { label = { string = label, align = "right" } })
@@ -103,7 +103,7 @@ local function on_click(env)
     p.toggle()
   else
     p.close()
-    sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -s 'Control Centre,WiFi'")
+    sbar.exec(shell.menus .. " -s 'Control Centre,WiFi'")
   end
 end
 

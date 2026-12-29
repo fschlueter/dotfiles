@@ -30,7 +30,7 @@
     `tools/item_diff.sh`: a fresh load in a layout (`echo top > layout`, `tools/reload.sh`) and a
     switch to it (`sketchybar --trigger layout_switch LAYOUT=top`) must dump the same, apart
     from the order (items added after the load come last) and the `icon.width` / `label.width`
-    of texts without a fixed width (they follow the text), and properties of parts that are not drawn.
+    of texts without a fixed width (they follow the text).
 - **Look**: flat powerline segments like the oh-my-posh prompt, in Ghostty's font (`settings.lua`).
   `helpers/segment.lua` draws the right side: one item per segment, its icon is the arrow, its label the text;
   a segment is quiet (`colors.strip`) or takes a color when something needs attention. On the left bar the arrows point
@@ -44,9 +44,8 @@
   `colors.lua` maps roles (`fg`, `dim`, `accent`, alert levels, `blue`, `bg2`, `strip`,
   `popup`) to ANSI slots. Items use roles, never hex. `theme_watch.lua` reloads on theme changes.
 - **Popups** close when the mouse leaves item and popup (`mouse.exited.global`). Their rows
-  exist only while the popup is open (`helpers/popup.lua`; the spaces' window list has its own
-  code for it). From the shell: `sketchybar --trigger popup_toggle ITEM=<item>` toggles the
-  popup of `apple`, `front_app`, `calendar`, `widgets.battery`, `widgets.wifi`,
+  exist only while the popup is open (`helpers/popup.lua`). From the shell: `sketchybar --trigger popup_toggle ITEM=<item>` toggles the
+  popup of `apple`, `front_app`, `spaces.<name>`, `calendar`, `widgets.battery`, `widgets.wifi`,
   `widgets.bluetooth` or `widgets.amphetamine`; `sketchybar --trigger
   app_menu_unfold MENU=<n>` unfolds a menu in the open popup of `front_app`.
 - **Helpers** (built into gitignored `bin/` on every load): `menus` (`-l` lists the front app's menus,

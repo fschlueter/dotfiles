@@ -17,14 +17,10 @@ local watcher = sbar.add("item", "theme_watch", {
   update_freq = 5,
 })
 
--- baseline at load: taken at the first routine check, a change within its 5 s was missed
-sbar.exec(cmd, function(out) snapshot = snapshot or out end)
-watcher:subscribe("routine", function(_)
-  sbar.exec(cmd, function(out)
-    if snapshot == nil then
-      snapshot = out
-    elseif out ~= snapshot then
-      sbar.exec("sketchybar --reload")
-    end
-  end)
-end)
+-- one function for all polls: SbarLua keeps every callback given to sbar.exec until the next reload
+local function check(out)
+  if snapshot and out ~= snapshot then sbar.exec("sketchybar --reload") end
+  snapshot = snapshot or out
+end
+sbar.exec(cmd, check) -- baseline: at the first routine check, a change within its 5 s was missed
+watcher:subscribe("routine", function(_) sbar.exec(cmd, check) end)

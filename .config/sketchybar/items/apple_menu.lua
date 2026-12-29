@@ -10,7 +10,7 @@ local icons = require("icons")
 local theme = require("helpers.theme")
 local pixel_art = require("helpers.pixel_art")
 local popup = require("helpers.popup")
-local quote = require("helpers.shell").quote
+local shell = require("helpers.shell")
 
 local M = {}
 
@@ -106,8 +106,7 @@ local art = {
 
 local write_png = pixel_art.write_png
 
-local icon_dir = os.getenv("HOME") .. "/.cache/sketchybar/apple"
-os.execute("mkdir -p '" .. icon_dir .. "'")
+local icon_path = pixel_art.dir .. "/apple_" -- start of the PNGs' paths
 local palette = { ["#"] = colors.fg, ["+"] = colors.accent }
 
 local entries = {
@@ -116,13 +115,13 @@ local entries = {
     "osascript -e 'tell application \"System Events\" to key code 53 using {command down, option down}'" },
   { "restart", "Restart…", "osascript -e 'tell application \"loginwindow\" to «event aevtrrst»'" },
   { "shutdown", "Shut Down…", "osascript -e 'tell application \"loginwindow\" to «event aevtrsdn»'" },
-  { "apple", "Apple Menu", "$CONFIG_DIR/helpers/menus/bin/menus -s 0" },
+  { "apple", "Apple Menu", shell.menus .. " -s 0" },
 }
 
 -- PNGs and the theme list are made once, at load; the popup rows are added per opening
 -- (helpers/popup.lua).
 for _, e in ipairs(entries) do
-  write_png(icon_dir .. "/" .. e[1] .. ".png", art[e[1]], palette)
+  write_png(icon_path .. e[1] .. ".png", art[e[1]], palette)
 end
 
 local current_theme = theme.name("terminal")
@@ -133,7 +132,7 @@ do
     for name in ls:lines() do
       local t = theme.load_file(theme.own_dir .. "/" .. name)
       if t then
-        local path = icon_dir .. "/theme_" .. (#themes + 1) .. ".png"
+        local path = icon_path .. "theme_" .. (#themes + 1) .. ".png"
         write_png(path, art.swatch, {
           ["#"] = t.foreground, b = t.background, a = t["cursor-color"] or t.slot[2],
           ["1"] = t.slot[1], ["5"] = t.slot[5],
@@ -148,43 +147,36 @@ end
 -- Adds a row to the popup p: pixel-art icon (PNG at `path`), label; a click closes the popup
 -- and runs `cmd`. Returns the item.
 local function add_entry(p, id, path, label, cmd, label_color, hidden)
-  local entry = p.row("entry." .. id, {
+  return p.button("entry." .. id, {
     icon = pixel_art.icon(path),
     label = { string = label, padding_right = 10, color = label_color or colors.fg },
-    background = { color = colors.transparent, height = 26 },
+    background = { height = 26 },
     drawing = not hidden,
-  })
-  entry:subscribe("mouse.clicked", function(_)
+  }, function()
     p.close()
     sbar.exec(cmd)
   end)
-  p.hover(entry)
-  return entry
 end
 
 -- Theme picker: a "Theme" row (current theme's name) that a click unfolds into the themes,
 -- the selected one in the accent color; a click on a theme runs `theme NAME` and reloads the bar.
 local function add_themes(p)
-  local header = p.row("theme_header", {
+  local open, rows, header = false, {}, nil
+  header = p.button("theme_header", {
     icon = { string = icons.chevron.right, color = colors.dim, width = 44, padding_left = 14 },
     label = { string = "Theme: " .. (current_theme or "?"), padding_right = 10 },
-    background = { color = colors.transparent, height = 26 },
-  })
-  local rows = {}
-  for i, t in ipairs(themes) do
-    local quoted = quote(t.name)
-    rows[i] = add_entry(p, "theme_" .. i, t.path, t.name,
-                        "'" .. theme.cmd .. "' " .. quoted .. " && sketchybar --reload",
-                        t.name == current_theme and colors.accent or nil, true)
-  end
-
-  local open = false
-  header:subscribe("mouse.clicked", function(_)
+    background = { height = 26 },
+  }, function()
     open = not open
     header:set({ icon = { string = open and icons.chevron.down or icons.chevron.right } })
     for _, row in ipairs(rows) do row:set({ drawing = open }) end
   end)
-  p.hover(header)
+  for i, t in ipairs(themes) do
+    local quoted = shell.quote(t.name)
+    rows[i] = add_entry(p, "theme_" .. i, t.path, t.name,
+                        "'" .. theme.cmd .. "' " .. quoted .. " && sketchybar --reload",
+                        t.name == current_theme and colors.accent or nil, true)
+  end
 end
 
 -- Turns `apple` (the logo item) into the menu's anchor:
@@ -195,7 +187,7 @@ function M.attach(apple)
 
   function p.build()
     for _, e in ipairs(entries) do
-      add_entry(p, e[1], icon_dir .. "/" .. e[1] .. ".png", e[2], e[3])
+      add_entry(p, e[1], icon_path .. e[1] .. ".png", e[2], e[3])
     end
     add_themes(p)
   end

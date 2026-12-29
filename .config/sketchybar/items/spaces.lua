@@ -9,14 +9,13 @@
 local colors = require("colors")
 local settings = require("settings")
 local layout = require("helpers.layout")
-local bar_display = require("helpers.bar_display")
+local popup = require("helpers.popup")
 local segment = require("helpers.segment")
 local pixel_art = require("helpers.pixel_art")
 local front_app_name = require("helpers.front_app_name")
 local app_name, app_icon = front_app_name.name, front_app_name.icon
 
 local aerospace = require("helpers.shell").aerospace
-local max_apps = 6  -- app icons per workspace; left: 2 (what fits the box), set by the applier
 
 sbar.add("event", "aerospace_workspace_change")
 
@@ -63,7 +62,7 @@ local function props(name)
       background = {
         color = colors.transparent,
         height = segment.height,
-        image = { scale = 0.5, corner_radius = 0, border_width = 0 },
+        image = { scale = 0.5 },
       },
     },
     label = { color = colors.dim },
@@ -73,14 +72,13 @@ local function props(name)
   }
 end
 
--- Layout part of a workspace item's properties
+-- Layout part of a workspace item's properties (draw() sets the icon's padding_left)
 local function layout_props(left)
   if left then
     -- one row across the cell: name, then the app icons
     local name_width = 12
     return {
-      icon = { width = name_width, align = "center", padding_left = 0, padding_right = 0,
-               y_offset = segment.cell_offset, background = { drawing = false } },
+      icon = { width = name_width, align = "center", padding_right = 0, y_offset = segment.cell_offset },
       label = {
         width = settings.cell_width - name_width,
         align = "center",
@@ -92,7 +90,7 @@ local function layout_props(left)
     }
   end
   return {
-    icon = { width = "dynamic", align = "left", padding_left = 7, padding_right = 5, y_offset = 0 },
+    icon = { width = "dynamic", align = "left", padding_right = 5, y_offset = 0 },
     background = { height = segment.height, image = { drawing = false } },
     label = {
       width = "dynamic",
@@ -106,41 +104,21 @@ local function layout_props(left)
 end
 
 -- Right-click popup: all windows, grouped by workspace; click a row to focus that window.
--- Rows are added per opening (names carry a generation so a pending removal can't hit them).
 local spaces, index_of = {}, {}  -- name -> item / bar position
-local popup_owner, popup_gen = nil, 0
+local open_list -- the popup of the last opened window list
 
-local function close_popup()
-  if not popup_owner then return end
-  popup_owner:set({ popup = { drawing = false } })
-  sbar.exec("sketchybar --remove '/spaces\\.popup\\..*/'")
-  popup_owner = nil
+local function close_list()
+  if open_list then open_list.close() end
 end
 
-local function open_popup(space, current)
-  close_popup()
-  popup_gen = popup_gen + 1
-  local gen, pos, i = popup_gen, "popup." .. space.name, 0
-  local function row(props)
-    i = i + 1
-    return sbar.add("item", "spaces.popup." .. gen .. "." .. i, props)
-  end
-  sbar.exec(bar_display.focus_cmd() .. "; " .. aerospace .. " list-windows --all --format "
-    .. "'%{workspace}|%{window-id}|%{app-name}|%{window-title}'", function(out)
-    if gen ~= popup_gen or type(out) ~= "string" then return end
-    local groups, order = {}, {}
-    for line in out:gmatch("[^\r\n]+") do
-      local ws, id, app, title = line:match("^(.-)|(%d+)|(.-)|(.*)$")
-      if ws then
-        if not groups[ws] then groups[ws] = {}; order[#order + 1] = ws end
-        table.insert(groups[ws], { id = id, app = app, title = title })
-      end
-    end
-    -- workspaces in bar order
-    table.sort(order, function(a, b) return (index_of[a] or 99) < (index_of[b] or 99) end)
+local function add_window_list(space, current)
+  space:set({ popup = { height = 18 } })  -- compact rows
+  local p = popup(space)
+  local groups, order -- workspace -> its windows; the workspaces in bar order
+
+  function p.build()
     for _, ws in ipairs(order) do
-      row({
-        position = pos,
+      p.row("workspace." .. ws, {
         icon = { drawing = false },
         label = {
           string = ws,
@@ -150,8 +128,7 @@ local function open_popup(space, current)
         },
       })
       for _, w in ipairs(groups[ws]) do
-        local r = row({
-          position = pos,
+        local row = p.row("window." .. w.id, {
           icon = {
             string = app_icon(app_name(w.app, w.title)),
             font = "sketchybar-app-font:Regular:12.0",
@@ -167,69 +144,86 @@ local function open_popup(space, current)
             padding_right = 8,
           },
         })
-        r:subscribe("mouse.clicked", function()
-          close_popup()
+        row:subscribe("mouse.clicked", function()
+          p.close()
           sbar.exec(aerospace .. " focus --window-id " .. w.id)
         end)
       end
     end
-    popup_owner = space
-    space:set({ popup = { drawing = true } })
-  end)
+  end
+
+  local asked = 0 -- counts the clicks: only the latest one's result opens the popup
+  p.on_toggle = function()
+    asked = asked + 1
+    if p.is_open then return p.close() end
+    close_list()
+    local mine = asked
+    sbar.exec(aerospace .. " list-windows --all --format "
+      .. "'%{workspace}|%{window-id}|%{app-name}|%{window-title}'", function(out)
+      if mine ~= asked or type(out) ~= "string" then return end
+      groups, order = {}, {}
+      for line in out:gmatch("[^\r\n]+") do
+        local ws, id, app, title = line:match("^(.-)|(%d+)|(.-)|(.*)$")
+        if ws then
+          if not groups[ws] then groups[ws] = {}; order[#order + 1] = ws end
+          table.insert(groups[ws], { id = id, app = app, title = title })
+        end
+      end
+      table.sort(order, function(a, b) return (index_of[a] or 99) < (index_of[b] or 99) end)
+      close_list()
+      open_list = p
+      p.open()
+    end)
+  end
+  return p
 end
 
 for i, name in ipairs(names) do
   local space = sbar.add("item", "spaces." .. name, props(name))
-  space:set({ popup = { height = 18 } })  -- compact window list rows
+  local list = add_window_list(space, name)
   space:subscribe("mouse.clicked", function(env)
     if env.BUTTON == "right" then
-      if popup_owner == space then close_popup() else open_popup(space, name) end
+      list.on_toggle()
     else
-      close_popup()
+      close_list()
       sbar.exec(aerospace .. " workspace '" .. name .. "'")
     end
-  end)
-  space:subscribe("mouse.exited.global", function()
-    if popup_owner == space then close_popup() end
   end)
   spaces[name] = space
   index_of[name] = i
 end
 
-local strip_end = sbar.add("item", "spaces.end", {
-  padding_left = 0,
-  icon = { string = segment.glyphs.right, font = segment.glyph_font, color = colors.strip,
-           padding_left = 0, padding_right = 0 },
-  label = { drawing = false },
-})
+local strip_end = segment.tip("spaces.end", "left", segment.glyphs.right, colors.strip)
 
-local state = {}  -- last parsed state
+local state = {}  -- last parsed state: name -> { focused, visible, icons = one per app }
 local sent = {}   -- name -> key of what draw() last sent, so it sets only items that changed
 
 local function draw()
   local left = layout.is_left()
-  local prev = left and colors.blue or nil -- color of the visible workspace before (left: first the front app)
+  local max_apps = left and 2 or 6 -- icons per workspace (left: what fits the cell)
+  local prev = left and segment.path_color() or nil -- color of the visible workspace before (left: first the front app)
   local first
   for _, name in ipairs(names) do
     local space, s = spaces[name], state[name]
-    local shown = s and (s.apps ~= "" or s.focused or s.visible) or false
+    local apps = s and table.concat(s.icons, "", 1, math.min(#s.icons, max_apps)) or ""
+    local shown = s and (apps ~= "" or s.focused or s.visible) or false
     local color = s and s.focused and colors.green or colors.strip
-    local arrow = not left and prev and (prev == color and arrows.thin or arrows[prev]) or nil
-    local key = shown and table.concat({ color, tostring(s.visible), s.apps, arrow or "", prev or "" }, "|") or "-"
+    local key = shown and table.concat({ color, tostring(s.visible), apps, prev or "" }, "|") or "-"
     if key ~= sent[name] then
       sent[name] = key
       if not shown then
         space:set({ drawing = false })
       else
+        local arrow = not left and prev and (prev == color and arrows.thin or arrows[prev]) or nil
         local text = s.focused and colors.bg or (s.visible and colors.fg or colors.dim)
         space:set({
           drawing = true,
           icon = {
             color = text,
             padding_left = left and 0 or 7 + (arrow and arrow_width or 0),
-            background = not left and { drawing = arrow ~= nil, image = { string = arrow, drawing = arrow ~= nil } } or nil,
+            background = { drawing = arrow ~= nil, image = { string = arrow, drawing = arrow ~= nil } },
           },
-          label = { string = s.apps, drawing = s.apps ~= "", color = text },
+          label = { string = apps, drawing = apps ~= "", color = text },
           background = left and segment.edge("down", segment.cell_height, color, prev) or { color = color },
         })
       end
@@ -243,7 +237,7 @@ local function draw()
   local ends = (first or "") .. "|" .. (prev or "")
   if first and ends ~= sent[strip_end] then
     sent[strip_end] = ends
-    sbar.set("front_app", { label = { background = { color = first } } })
+    segment.set_after_path(first)
     strip_end:set({ icon = { color = prev } })
     if left then strip_end:set({ background = segment.edge("down", segment.arrow_depth, colors.transparent, prev) }) end
   end
@@ -293,8 +287,7 @@ local function update(env)
       elseif not windows then
         local name, focused, visible = line:match("^(.-)|(%a+)|(%a+)$")
         if name then
-          new[name] = { focused = focused == "true", visible = visible == "true",
-                        apps = "", n = 0 }
+          new[name] = { focused = focused == "true", visible = visible == "true", icons = {} }
           seen[name] = {}
         end
       else
@@ -304,10 +297,7 @@ local function update(env)
           app = app_name(app, title)
           if not seen[name][app] then
             seen[name][app] = true
-            s.n = s.n + 1
-            if s.n <= max_apps then
-              s.apps = s.apps .. app_icon(app)
-            end
+            s.icons[#s.icons + 1] = app_icon(app)
           end
         end
       end
@@ -320,15 +310,9 @@ end
 layout.on(function(left)
   local p = layout_props(left)
   for _, space in pairs(spaces) do space:set(p) end
-  strip_end:set({
-    icon = { drawing = not left },
-    label = { drawing = left, width = left and settings.cell_width or "dynamic", padding_left = 0, padding_right = 0 },
-    background = { drawing = left },
-  })
-  max_apps = left and 2 or 6
-  close_popup()
+  close_list()
   sent = {}
-  update()
+  draw()
 end)
 
 local watcher = sbar.add("item", "spaces.watcher", { drawing = false, updates = true })
@@ -339,6 +323,5 @@ watcher:subscribe({
   "space_windows_change",
   "display_change",
   "system_woke",
-  "forced",
+  "forced",  -- also at the end of the load: the first update
 }, update)
--- (the applier above ran the first update)

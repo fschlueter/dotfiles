@@ -26,7 +26,6 @@ local value_width = 180
 local row_width = name_width + value_width
 local map_interval = 300   -- seconds between map renders (day/night moves)
 
-local config_dir = debug.getinfo(1, "S").source:match("^@(.*)/items/[^/]*$")
 local cache_dir = os.getenv("HOME") .. "/.cache/sketchybar"
 -- the map PNG is 480 px wide, drawn at scale 0.5 = row_width points
 
@@ -56,8 +55,7 @@ local function render_map(done)
         args = args .. " " .. table.concat({ z.band[1], z.band[2], z.dot[1], z.dot[2] }, ",")
       end
     end
-    sbar.exec("mkdir -p '" .. cache_dir .. "' && /usr/bin/python3 '" .. config_dir
-      .. "/items/calendar_worldmap.py' '" .. map_file .. "' "
+    sbar.exec("/usr/bin/python3 \"$CONFIG_DIR/items/calendar_worldmap.py\" '" .. map_file .. "' "
       .. string.format("%08x %08x %08x %08x", colors.dim, colors.accent, colors.bg, colors.fg)
       .. args, done)
   end)
@@ -177,7 +175,7 @@ return function(cal)
         drawing = true,
         height = 100,
         color = colors.transparent,
-        image = { scale = 0.5, string = map_file },
+        image = { scale = 0.5, string = map_file, corner_radius = 9, border_width = 1, border_color = colors.dim },
       },
     })
 

@@ -9,7 +9,7 @@ local colors = require("colors")
 local settings = require("settings")
 local segment = require("helpers.segment")
 local popup = require("helpers.popup")
-local quote = require("helpers.shell").quote
+local shell = require("helpers.shell")
 
 local popup_width = 250
 local max_devices = 16
@@ -47,8 +47,6 @@ do
   end
 end
 
--- once, via sbar.exec: os.execute switches off SbarLua's child reaping, leaving zombies
-sbar.exec("mkdir -p \"$HOME/.cache/sketchybar\"")
 local function save_last_used()
   local f = io.open(recent_file, "w")
   if not f then return end
@@ -164,7 +162,7 @@ local function run_then_refresh(cmd)
   sbar.exec(cmd .. " 2>&1", function(out)
     out = tostring(out):gsub("%s+$", "")
     if out ~= "" then
-      sbar.exec("osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title \"Bluetooth\"' -e 'end run' " .. quote(out))
+      sbar.exec("osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title \"Bluetooth\"' -e 'end run' " .. shell.quote(out))
     end
     refresh()
     sbar.delay(3, refresh)
@@ -192,7 +190,7 @@ function p.build()
     row:subscribe("mouse.clicked", function()
       local d = devices[i]
       if not d or not d.address then return end
-      run_then_refresh(blueutil .. (d.connected and " --disconnect " or " --connect ") .. quote(d.address))
+      run_then_refresh(blueutil .. (d.connected and " --disconnect " or " --connect ") .. shell.quote(d.address))
     end)
     rows.devices[i] = row
   end
@@ -223,7 +221,7 @@ function p.build()
   })
   menu_row:subscribe("mouse.clicked", function()
     p.close()
-    sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -s 'Control Centre,Bluetooth'")
+    sbar.exec(shell.menus .. " -s 'Control Centre,Bluetooth'")
   end)
 
   fill_rows()

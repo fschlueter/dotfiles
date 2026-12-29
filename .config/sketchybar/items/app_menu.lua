@@ -10,7 +10,6 @@ local shell = require("helpers.shell")
 
 local max_entries = 30 -- rows that fit on the built-in display together with the titles
 local title_width, shortcut_width = 270, 70
-local menus_bin = "$CONFIG_DIR/helpers/menus/bin/menus"
 
 -- Cuts s to n characters: sketchybar's own max_chars clips the text of rows that are rebuilt
 local function shorten(s, n)
@@ -30,23 +29,21 @@ return function(front_app)
   local function press(args)
     p.close()
     local focus = window and shell.aerospace .. " focus --window-id " .. window .. "; " or ""
-    sbar.exec(focus .. menus_bin .. " -p " .. pid .. " " .. args)
+    sbar.exec(focus .. shell.menus .. " -p " .. pid .. " " .. args)
   end
 
   local function row(id, text, color, shortcut, on_click)
-    local item = p.row(id, {
+    p.button(id, {
       icon = { string = shorten(text, 34), color = color, width = title_width, align = "left", padding_left = 10,
                font = { style = "Regular", size = 12.0 } },
       label = { string = shortcut, color = colors.dim, width = shortcut_width, align = "right", padding_right = 10 },
-      background = { color = colors.transparent, height = 22 },
-    })
-    item:subscribe("mouse.clicked", on_click)
-    p.hover(item)
+      background = { height = 22 },
+    }, on_click)
   end
 
   local function unfold(id)
     open, entries = id, {}
-    sbar.exec(menus_bin .. " -e " .. pid .. " " .. id .. " " .. max_entries, p.live(function(out)
+    sbar.exec(shell.menus .. " -e " .. pid .. " " .. id .. " " .. max_entries, p.live(function(out)
       if open ~= id then return end
       for line in tostring(out):gmatch("[^\n]+") do
         local index, flags, shortcut, title = line:match("^(%d+)\t(%a*)\t([^\t]*)\t(.*)$")
@@ -94,7 +91,7 @@ return function(front_app)
     local mine = asked
     sbar.exec(bar_display.is_focused_cmd() .. "; " .. shell.aerospace
       .. " list-windows --focused --format 'window %{window-id}' 2>/dev/null; "
-      .. menus_bin .. " -l", function(out)
+      .. shell.menus .. " -l", function(out)
       if mine ~= asked then return end
       out = tostring(out)
       pid, window, menus, open = out:match("%f[^\n\0](%d+)\n"), out:match("window (%d+)"), {}, nil

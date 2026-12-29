@@ -5,3 +5,4 @@ require("items.front_app")  -- with items.app_menu: popup with the app's menus
 require("items.spaces")
 require("items.calendar")
 require("items.widgets")
+require("helpers.segment").refresh()

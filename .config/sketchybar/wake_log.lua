@@ -2,9 +2,8 @@
 -- ~/.cache/sketchybar/wake.log. log(msg) appends one line; the watcher marks the events.
 -- Handlers that react to them (spaces, Bluetooth, battery, display_watch) log their start/end.
 local file = os.getenv("HOME") .. "/.cache/sketchybar/wake.log"
-os.execute("mkdir -p '" .. file:match("(.*)/") .. "'")
 -- keep the last 2000 lines
-os.execute("f='" .. file .. "'; [ -f \"$f\" ] && tail -n 2000 \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"")
+os.execute("f='" .. file .. "'; mkdir -p \"${f%/*}\"; [ -f \"$f\" ] && tail -n 2000 \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"") -- blocking: load-time setup
 
 local function log(msg)
   msg = tostring(msg):gsub("'", "")

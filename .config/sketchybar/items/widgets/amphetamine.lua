@@ -12,6 +12,7 @@ local icons = require("icons")
 local segment = require("helpers.segment")
 local pixel_art = require("helpers.pixel_art")
 local popup = require("helpers.popup")
+local menus = require("helpers.shell").menus
 
 local seg = segment.add("widgets.amphetamine", {
   text = icons.coffee.off, fg = colors.dim,
@@ -109,14 +110,14 @@ local art = {
   },
 }
 
--- PNGs of the art, written at load: png[name] in the theme's colors, png_off[name] all dim
+-- PNGs of the art, written at load: png[name] in the theme's colors, png_off[name] dim (without a session)
 local png, png_off = {}, {}
-for name, rows in pairs(art) do
-  png[name] = pixel_art.dir .. "/amphetamine_" .. name .. ".png"
-  png_off[name] = pixel_art.dir .. "/amphetamine_" .. name .. "_off.png"
-  pixel_art.write_png(png[name], rows, { ["#"] = colors.fg, ["+"] = colors.accent })
-  pixel_art.write_png(png_off[name], rows, { ["#"] = colors.dim, ["+"] = colors.dim })
+local function write_art(paths, name, suffix, palette)
+  paths[name] = pixel_art.dir .. "/amphetamine_" .. name .. suffix .. ".png"
+  pixel_art.write_png(paths[name], art[name], palette)
 end
+for name in pairs(art) do write_art(png, name, "", { ["#"] = colors.fg, ["+"] = colors.accent }) end
+for _, name in ipairs({ "cup", "stop" }) do write_art(png_off, name, "_off", { ["#"] = colors.dim, ["+"] = colors.dim }) end
 
 local session_active = false
 local countdown = nil  -- "H:MM" left of a timed session
@@ -125,7 +126,7 @@ local status_text = "…" -- the popup's status row
 local function draw()
   local icon = session_active and icons.coffee.on or icons.coffee.off
   seg.update({
-    text = icon .. (countdown and " " .. countdown or ""), left = icon, left2 = countdown,
+    lines = { icon, countdown },
     fg = session_active and colors.accent or colors.dim,
   })
 end
@@ -136,16 +137,11 @@ local status_row, end_row -- of the open popup
 local refresh             -- defined below
 
 local function add_row(name, art_name, label, on_click)
-  local row = p.row(name, {
+  return p.button(name, {
     icon = pixel_art.icon(png[art_name]),
     label = { string = label, color = colors.fg, padding_right = 14 },
-    background = { color = colors.transparent, height = 26 },
-  })
-  if on_click then
-    row:subscribe("mouse.clicked", on_click)
-    p.hover(row)
-  end
-  return row
+    background = { height = 26 },
+  }, on_click)
 end
 
 local function draw_rows()
@@ -180,7 +176,7 @@ function p.build()
   end)
   add_row("menu", "pill", "Amphetamine menu…", function()
     p.close()
-    sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -s 'Control Centre,Amphetamine'")
+    sbar.exec(menus .. " -s 'Control Centre,Amphetamine'")
   end)
   draw_rows()
 end
@@ -224,5 +220,3 @@ amphetamine:subscribe("mouse.clicked", function(env)
   end
   p.on_toggle()
 end)
-
-refresh()
