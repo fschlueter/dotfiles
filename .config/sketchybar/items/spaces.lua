@@ -7,6 +7,7 @@
 local colors = require("colors")
 local settings = require("settings")
 local layout = require("helpers.layout")
+local bar_display = require("helpers.bar_display")
 local app_icons = require("helpers.app_icons")
 local app_name = require("helpers.front_app_name").name
 
@@ -113,7 +114,7 @@ local function open_popup(space, current)
     i = i + 1
     return sbar.add("item", "spaces.popup." .. gen .. "." .. i, props)
   end
-  sbar.exec(aerospace .. " list-windows --all --format "
+  sbar.exec(bar_display.focus_cmd() .. "; " .. aerospace .. " list-windows --all --format "
     .. "'%{workspace}|%{window-id}|%{app-name}|%{window-title}'", function(out)
     if gen ~= popup_gen or type(out) ~= "string" then return end
     local groups, order = {}, {}

@@ -4,7 +4,7 @@
 --   local p = popup(anchor)   anchor: the bar item that owns the popup
 --   function p.build() ... end   adds the rows with p.row; the item file defines it
 --   p.row(id, props)  adds the row "<anchor>.popup.<id>"; rows stack in the order added
---   p.open()          runs p.build(), then shows the popup
+--   p.open()          runs p.build(), focuses the bar's display (bar_display.lua), then shows the popup
 --   p.rebuild()       replaces the rows of the open popup
 --   p.close()         hides the popup and removes its rows
 --   p.toggle()        opens or closes
@@ -15,6 +15,7 @@
 -- The popup closes when the mouse leaves item and popup. From the shell (screenshots, tests):
 -- `sketchybar --trigger popup_toggle ITEM=<anchor>` calls p.on_toggle (default: p.toggle).
 local colors = require("colors")
+local bar_display = require("helpers.bar_display")
 
 sbar.add("event", "popup_toggle")
 
@@ -33,7 +34,7 @@ return function(anchor)
     if p.is_open then return end
     p.is_open, opening = true, opening + 1
     p.build()
-    anchor:set({ popup = { drawing = true } })
+    sbar.exec(bar_display.focus_cmd(), p.live(function() anchor:set({ popup = { drawing = true } }) end))
   end
 
   function p.rebuild()

@@ -1,6 +1,7 @@
 local colors = require("colors")
 local settings = require("settings")
 local layout = require("helpers.layout")
+local bar_display = require("helpers.bar_display")
 
 -- Equivalent to the --bar domain. With position "left" the bar is vertical:
 -- `height` is its thickness, items with position "left" stack from the top,
@@ -15,19 +16,10 @@ local layout = require("helpers.layout")
 -- vertical bar by y_offset at both ends, so the bottom gap is as large.
 -- margin: along the bar (top) / away from the edge (left); y_offset: down
 -- from the top edge (top) / along the bar (left).
--- Display: the one layout.sh auto picked last (file `bar_display`; it also sets AeroSpace's gaps to match)
-local function read_display()
-  local f = io.open((os.getenv("CONFIG_DIR") or ".") .. "/bar_display", "r")
-  if not f then return "main" end
-  local display = f:read("l")
-  f:close()
-  return display and display:match("^%d+$") or "main"
-end
-
 local radius = 6
 local inset = 6
 sbar.bar({
-  display = read_display(),
+  display = bar_display.display(),
   topmost = "on", -- above the auto-hidden macOS menu bar
   color = colors.bar.bg,
   border_color = colors.bar.border,
