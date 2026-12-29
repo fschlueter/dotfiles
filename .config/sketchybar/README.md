@@ -25,27 +25,25 @@
     backgrounds. Popups open to the right.
   - **Live switch, no reload**: `layout.sh` triggers `layout_switch`; `helpers/layout.lua`
     re-applies the layout defaults (`default.lua`) and the appliers each item file registers
-    with `layout.on(fn(left))`. Most items serve both layouts (the load and network graphs are
-    one item per graph, `helpers/graph_style.lua`); the top bar's brackets are added and removed
-    on a switch (`layout.top_only`), not hidden (see Known limits, item count). An applier
+    with `layout.on(fn(left))`; the items are the same in both layouts. An applier
     must set every property it sets for one layout also for the other; check with
     `tools/item_diff.sh`: a fresh load in a layout (`echo top > layout`, `tools/reload.sh`) and a
     switch to it (`sketchybar --trigger layout_switch LAYOUT=top`) must dump the same, apart
     from the order (items added after the load come last) and the `icon.width` / `label.width`
     of texts without a fixed width (they follow the text).
-- `bar.lua`: the top bar overhangs the screen's top edge, so its rounded corners show on the other
-  three sides; the left bar floats 6 pt from the left screen edge and 6 pt below the unfolded macOS menu bar
-  (`settings.menu_bar_height`; sketchybar applies this offset at both ends, so the bottom gap
-  matches); items are centred on the whole bar, so an overhang would push them off the visible centre.
+- **Look**: flat powerline segments like the oh-my-posh prompt, in Ghostty's font (`helpers/default_font.lua`).
+  `helpers/segment.lua` draws the right side: one item per segment, its icon is the arrow, its label the text;
+  a segment is quiet (`colors.strip`) or takes a color when something needs attention. Icons are Nerd Font glyphs
+  (`icons.lua`). The bar is opaque, since the arrows are painted on its background color.
 - **Popups on another display**: sketchybar draws popups only on the active display, so opening one first focuses
   the bar's display (`helpers/bar_display.lua`).
 - **Colors** follow the Ghostty theme selected with `theme` (see the repo's AGENTS.md):
-  `colors.lua` maps roles (`fg`, `dim`, `accent`, alert levels, `blue`, `bg1`, `bg2`, `bar`,
+  `colors.lua` maps roles (`fg`, `dim`, `accent`, alert levels, `blue`, `bg1`, `bg2`, `strip`,
   `popup`) to ANSI slots. Items use roles, never hex. `theme_watch.lua` reloads on theme changes.
 - **Popups** close when the mouse leaves item and popup (`mouse.exited.global`). Their rows
   exist only while the popup is open (`helpers/popup.lua`; the spaces' window list has its own
   code for it). From the shell: `sketchybar --trigger popup_toggle ITEM=<item>` toggles the
-  popup of `apple`, `calendar`, `widgets.battery`, `widgets.volume`, `widgets.wifi`,
+  popup of `apple`, `calendar`, `widgets.battery`, `widgets.wifi`,
   `widgets.bluetooth` or `widgets.amphetamine`; `sketchybar --trigger swap_menus_and_spaces`
   the top bar's menu row.
 - **Helpers** (built into gitignored `bin/` on every load): `menus` (`-l`/`-L` list the front app's
@@ -75,35 +73,27 @@
 | Item | Shows | Interactions |
 |---|---|---|
 | Apple (`apple.lua`, `apple_menu.lua`) | Apple logo | left: pixel-art menu (Settings, Force Quit, Restart, Shut Down, Apple menu) and theme picker ("Theme: NAME" row unfolds the own themes in `~/.config/ghostty/themes`, click runs `theme NAME`); right: switch layout |
-| Front app (`front_app.lua`, `menus.lua`) | app icon (+ name on top) with accent underline | top: left click swaps the name for the app's menu row, aligned with the native menus (`menus -L`); right click / left bar: native app menu |
-| Spaces (`spaces.lua`, WIP) | one cell per AeroSpace workspace: its name, then its apps' icons | click: switch workspace |
-| Calendar (`calendar.lua`, `calendar_popup.lua`) | date and time | popup: world map with day/night, local/UTC/CT clocks, today's events |
-| Battery | charge icon and % (color by charge, Low Power Mode) | popup: remaining time, energy mode switch |
-| Volume | speaker icon (dim when muted) | popup: apps playing audio (click focuses); right: Sound settings; scroll: volume |
-| Wi-Fi | icon: slash dim when off, red when not connected; connected: accent / fg / yellow / orange by signal | left: native Wi-Fi menu; right: SSID, hostname, IP, mask, router (click copies) (top bar; left bar: see the note below the table) |
-| Bluetooth (WIP) | state icon | popup: paired devices (click connects), power toggle, Bluetooth menu |
-| Load (`cpu.lua`, `load_graph.lua`, `network.lua`) | CPU, GPU, memory and network graphs, colored by load / traffic | click toggles compact mode in both layouts (`compact.lua`: name and value only, the left bar as cells; state in the gitignored file `compact`) |
+| Front app (`front_app.lua`, `menus.lua`) | app name (left bar: its icon) | top: left click shows the app's menu row next to the name; right click / left bar: native app menu |
+| Spaces (`spaces.lua`) | one cell per AeroSpace workspace: its name, then its apps' icons | click: switch workspace; right: window list |
+| Load (`load.lua`) | network rates, memory available, CPU; GPU only from 80 %. One poll every 5 s; colored above warning levels | – |
 | Amphetamine (`helpers/amphetamine.sh`) | cup (dim: no session), time left of a timed session; state polled every 30 s | left: popup with session state, start (durations) / end, Amphetamine's own menu; right: toggle a session |
-
-> **Left bar: Wi-Fi and Bluetooth share one cell (Wi-Fi left, Bluetooth right), and every click
-> lands on Bluetooth** (it lies over Wi-Fi; sketchybar gives no click position). The mouse
-> buttons follow the icons: **left click = native Wi-Fi menu (with a modifier, e.g. ⌥: Wi-Fi
-> details), right click = Bluetooth popup.** Bluetooth forwards the left clicks via the events
-> `wifi_menu` / `wifi_details` (`items/widgets/bluetooth.lua`, `wifi.lua`).
-
-Not loaded: `control.lua` (Control Center alias).
+| Bluetooth | state icon | popup: paired devices (click connects), power toggle, Bluetooth menu |
+| Wi-Fi | icon: slash dim when off, red when not connected; connected: accent / fg / yellow / orange by signal | left: native Wi-Fi menu; right: SSID, hostname, IP, mask, router (click copies) |
+| Volume | speaker icon (dim when muted) | click: Sound settings; scroll: volume |
+| Battery | charge icon and % (color by charge, Low Power Mode) | popup: remaining time, energy mode switch |
+| Calendar (`calendar.lua`, `calendar_popup.lua`) | date and time | popup: world map with day/night, local/UTC/CT clocks, today's events |
 
 ## Requirements
 
 - Fonts, SbarLua and the `brew` packages below: `~/.dotfiles/install.sh --mac=base`.
-- Fonts: SF Pro / SF Mono; `sketchybar-app-font` v3.0.20 in `~/Library/Fonts` (matches
-  `helpers/app_icons.lua`); Hack Nerd Font (Bluetooth glyphs).
+- Fonts: MesloLGS Nerd Font; `sketchybar-app-font` v3.0.20 in `~/Library/Fonts` (matches
+  `helpers/app_icons.lua`).
 - Accessibility for sketchybar / `menus` (menus, Force Quit, Control Centre menus).
 - Automation permission for Amphetamine (asked at the first status poll, right after the load).
 - Location Services for `WifiScan.app` (SSIDs; without it the icon shows "not connected"): run once
   `open -W ~/.config/sketchybar/helpers/wifi_scan/bin/WifiScan.app --args --authorize`
   (details: `helpers/wifi_scan/README.md`).
-- Command Line Tools (`cc`, `swiftc`): volume's app resolver and `wifi_scan` are built on first load.
+- Command Line Tools (`cc`, `swiftc`): the helpers are built on first load.
 - `brew install ical-buddy blueutil` (calendar events, Bluetooth).
 - Energy mode switch: sudoers rule `/etc/sudoers.d/sketchybar-powermode` with
   `<user> ALL=(root) NOPASSWD: /usr/bin/pmset -b powermode [012]`.
@@ -115,8 +105,8 @@ Not loaded: `control.lua` (Control Center alias).
   and destroys and recreates all of them on every wake and display change, several times per
   wake (v2.24.1 `bar_manager_display_changed`, `bar_draw`). With 136 items one such rebuild took
   1–2 s around wake, during which the bar does not answer. So items exist only while needed:
-  popup rows while the popup is open, the top bar's brackets in the top layout, the menu row
-  while shown. `sketchybar --query bar | jq '.items | length'`: 51 on the left bar, 56 on top.
+  popup rows while the popup is open, the menu row while shown.
+  `sketchybar --query bar | jq '.items | length'`: 39.
 - No alias items: sketchybar captures an alias's image every second on its main thread, and
   around wake and unlock single captures took up to a minute (Amphetamine was one until
   2026-12).
@@ -132,8 +122,6 @@ Not loaded: `control.lua` (Control Center alias).
   (`brew services restart sketchybar`) fixes it. `display_check.sh` does that automatically when
   the display count is wrong (at most once a minute, logged to `wake.log`); a wrong size with the
   right count is not detected.
-- The top bar's right-side gaps (10 pt) come from per-item padding widths; re-measure when a
-  background changes size.
 - Hardcoded: interface `en0`, localized menu aliases (`Control Centre,WiFi`, `...,Bluetooth`).
 - Layout quirks (2.24, found by trial; mostly left bar):
   - Items are centred on the whole bar thickness, including a part overhanging the screen edge.

@@ -1,17 +1,18 @@
 local icons = require("icons")
 local colors = require("colors")
-local settings = require("settings")
-local cell = require("helpers.cell")
-local layout = require("helpers.layout")
+local segment = require("helpers.segment")
 local popup = require("helpers.popup")
 
-local battery = sbar.add("item", "widgets.battery", {
-  position = "right",
-  update_freq = 180,
-  -- small cell size so the separator row stays thin; rows get their height
-  -- from a transparent background
-  popup = { align = "center", height = 9 }
+local seg = segment.add("widgets.battery", {
+  color = colors.green, fg = colors.bg, text = "?",
+  props = {
+    update_freq = 180,
+    -- small cell size so the separator row stays thin; rows get their height
+    -- from a transparent background
+    popup = { height = 9 },
+  },
 })
+local battery = seg.item
 
 -- Popup: time remaining, a separator, one row per energy mode. A mode row is
 -- a level meter in block characters (pixel art that follows the theme
@@ -19,7 +20,7 @@ local battery = sbar.add("item", "widgets.battery", {
 local p = popup(battery)
 local popup_width = 190
 local art_width = 46 -- 37 px art + gap
-local name_width = 72 -- longest name, "High Power"
+local name_width = 80 -- longest name, "High Power"
 -- centres the art + name block in the popup (a fixed text width includes
 -- its padding)
 local row_inset = (popup_width - art_width - name_width) // 2
@@ -120,84 +121,28 @@ battery:subscribe({"routine", "power_source_change", "system_woke"}, function(en
   -- `pmset -g` shows the powermode of the active power source
   sbar.exec("pmset -g batt; pmset -g", function(batt_info)
     if woke then log("battery: done") end
-    local icon = "!"
-    local label = "?"
-
-    local found, _, charge = batt_info:find("(%d+)%%")
-    if found then
-      charge = tonumber(charge)
-      label = charge .. "%"
-    end
-
-    local color = colors.green
-    local charging, _, _ = batt_info:find("AC Power")
+    local charge = tonumber(batt_info:match("(%d+)%%"))
+    local charging = batt_info:find("AC Power")
     local low_power = batt_info:match("powermode%s+(%d)") == "1"
 
+    local icon, color = icons.battery._0, colors.green
     if charging then
       icon = icons.battery.charging
+    elseif charge and charge > 80 then
+      icon = icons.battery._100
+    elseif charge and charge > 60 then
+      icon = icons.battery._75
+    elseif charge and charge > 40 then
+      icon = icons.battery._50
+    elseif charge and charge > 20 then
+      icon, color = icons.battery._25, colors.orange
     else
-      if found and charge > 80 then
-        icon = icons.battery._100
-      elseif found and charge > 60 then
-        icon = icons.battery._75
-      elseif found and charge > 40 then
-        icon = icons.battery._50
-      elseif found and charge > 20 then
-        icon = icons.battery._25
-        color = colors.orange
-      else
-        icon = icons.battery._0
-        color = colors.red
-      end
+      color = colors.red
     end
-    if low_power and color == colors.green then
-      color = colors.yellow
-    end
+    if low_power and color == colors.green then color = colors.yellow end
 
-    local lead = ""
-    if found and charge < 10 then
-      lead = "0"
-    end
-
-    battery:set({
-      icon = {
-        string = icon,
-        color = color
-      },
-      label = { string = lead .. label },
-    })
+    seg.update({ text = icon .. " " .. (charge or "?") .. "%", color = color })
   end)
 end)
 
 battery:subscribe("mouse.clicked", p.toggle)
-
-layout.top_only("bracket", "widgets.battery.bracket", { battery.name }, {
-  background = { color = colors.bg1 }
-})
-
-local padding = sbar.add("item", "widgets.battery.padding", { position = "right" })
-
--- left: own bg1 cell, icon above the percentage (cell()), both larger and further apart
--- than cell()'s defaults; top: bg1 bracket
-layout.on(function(left)
-  padding:set({ width = left and settings.group_paddings or 1 }) -- top: gap to the next background: 10 pt
-  local icon_font = { style = settings.font.style_map["Regular"], size = left and 22.0 or 19.0 }
-  local label_font = { family = settings.font.numbers, style = settings.font.style_map["Semibold"],
-                       size = left and 12.0 or 13.0 }
-  if left then
-    battery:set(cell({
-      icon = { font = icon_font, y_offset = 10 },
-      label = { font = label_font, y_offset = -12 },
-      background = { drawing = true, color = colors.bg1, height = 46 },
-    }))
-  else
-    battery:set({
-      icon = { font = icon_font, width = "dynamic", align = "left",
-               padding_left = settings.paddings, padding_right = settings.paddings, y_offset = 0 },
-      label = { font = label_font, width = "dynamic", align = "left",
-                padding_left = settings.paddings, padding_right = settings.paddings, y_offset = 0 },
-      background = { drawing = false, color = 0, height = 26 },
-    })
-    battery:set({ background = { drawing = false } }) -- after the color, which turns it on
-  end
-end)

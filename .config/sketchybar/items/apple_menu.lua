@@ -6,6 +6,7 @@
 -- click on a theme runs `theme NAME` and reloads the bar.
 -- The rows exist only while the popup is open (helpers/popup.lua).
 local colors = require("colors")
+local icons = require("icons")
 local theme = require("helpers.theme")
 local pixel_art = require("helpers.pixel_art")
 local popup = require("helpers.popup")
@@ -164,7 +165,7 @@ end
 -- the selected one in the accent color; a click on a theme runs `theme NAME` and reloads the bar.
 local function add_themes(p)
   local header = p.row("theme_header", {
-    icon = { string = "􀆊", color = colors.dim, width = 44, padding_left = 14 },
+    icon = { string = icons.chevron.right, color = colors.dim, width = 44, padding_left = 14 },
     label = { string = "Theme: " .. (current_theme or "?"), padding_right = 10 },
     background = { color = colors.transparent, height = 26, border_width = 0 },
   })
@@ -179,7 +180,7 @@ local function add_themes(p)
   local open = false
   header:subscribe("mouse.clicked", function(_)
     open = not open
-    header:set({ icon = { string = open and "􀆈" or "􀆊" } })
+    header:set({ icon = { string = open and icons.chevron.down or icons.chevron.right } })
     for _, row in ipairs(rows) do row:set({ drawing = open }) end
   end)
   p.hover(header)

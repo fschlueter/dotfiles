@@ -1,4 +1,4 @@
--- Amphetamine: a cup (pixel art), dim without a session and colored with one, plus the time
+-- Amphetamine: a cup, dim without a session and colored with one, plus the time
 -- left of a timed session. The state is polled every 30 s (helpers/amphetamine.sh), so a session
 -- started or ended in Amphetamine itself shows up to 30 s late.
 -- Not an alias of its menu bar extra: sketchybar captures an alias's image every second on its
@@ -8,26 +8,16 @@
 -- Session control: helpers/amphetamine.sh (AppleScript, Automation permission).
 -- Used by both layouts.
 local colors = require("colors")
-local settings = require("settings")
-local layout = require("helpers.layout")
+local icons = require("icons")
+local segment = require("helpers.segment")
 local pixel_art = require("helpers.pixel_art")
 local popup = require("helpers.popup")
 
-local amphetamine = sbar.add("item", "widgets.amphetamine", {
-  position = "right",
-  update_freq = 30,
-  label = {
-    font = { family = settings.font.numbers, style = settings.font.style_map["Bold"] },
-    padding_left = 0,
-  },
-  popup = { align = "center", height = 26 }, -- row height
+local seg = segment.add("widgets.amphetamine", {
+  text = icons.coffee.off, fg = colors.dim,
+  props = { update_freq = 30, popup = { height = 26 } }, -- height of the popup's rows
 })
-
-layout.top_only("bracket", "widgets.amphetamine.bracket", { amphetamine.name }, {
-  background = { color = colors.bg1 }
-})
-
-local padding = sbar.add("item", "widgets.amphetamine.padding", { position = "right" })
+local amphetamine = seg.item
 
 local control = "$CONFIG_DIR/helpers/amphetamine.sh"
 
@@ -132,44 +122,12 @@ local session_active = false
 local countdown = nil  -- "H:MM" left of a timed session
 local status_text = "…" -- the popup's status row
 
--- The bar item for the state and the layout: the cup centred in icon_width, the countdown
--- right of it. Left: both fill the cell, so its background spans it (it ends with the content).
 local function draw()
-  local left = layout.is_left()
-  local icon_width = left and (countdown and 24 or settings.cell_width) or 30
-  amphetamine:set({
-    icon = layout.merge(pixel_art.icon((session_active and png or png_off).cup), {
-      width = icon_width,
-      padding_left = 0,
-      padding_right = 0,
-      background = { image = { padding_left = (icon_width - pixel_art.size) // 2 } },
-    }),
-    label = {
-      string = countdown or "",
-      drawing = countdown ~= nil,
-      color = colors.fg,
-      font = { size = left and 10.0 or 12.0 },
-      width = left and settings.cell_width - icon_width or "dynamic",
-      align = left and "center" or "left",
-      padding_right = left and 0 or 8,
-    },
+  seg.update({
+    text = (session_active and icons.coffee.on or icons.coffee.off) .. (countdown and " " .. countdown or ""),
+    fg = session_active and colors.accent or colors.dim,
   })
 end
-
--- Left: own bg1 cell. Top: bg1 bracket.
-layout.on(function(left)
-  padding:set({ width = left and settings.group_paddings or 6 }) -- top: gap to the next background: 10 pt
-  amphetamine:set({
-    padding_left = left and 5 or 4, -- left: default item padding, as the other cells
-    padding_right = left and 5 or 4,
-    background = left and { drawing = true, color = colors.bg1, height = 28 }
-                       or { drawing = false, color = 0, height = 26 },
-  })
-  if not left then -- after the color, which turns it on
-    amphetamine:set({ background = { drawing = false } })
-  end
-  draw()
-end)
 
 -- Popup; its rows exist only while it is open (helpers/popup.lua).
 local p = popup(amphetamine)

@@ -4,13 +4,10 @@
 --          plus rows to switch Bluetooth on/off and to open Control Centre's Bluetooth menu.
 -- State comes from `system_profiler SPBluetoothDataType` (~0.2 s, polled every 30 s and on
 -- opening the popup); switching uses blueutil (`brew install blueutil`).
--- Shares its background with Wi-Fi (items/widgets/wifi.lua, required before this file): top, one
--- bg1 bracket; left bar, one cell, where this item gets all clicks and forwards left clicks to Wi-Fi.
 
 local colors = require("colors")
 local settings = require("settings")
-local cell = require("helpers.cell")
-local layout = require("helpers.layout")
+local segment = require("helpers.segment")
 local popup = require("helpers.popup")
 
 local popup_width = 250
@@ -18,62 +15,15 @@ local max_devices = 16
 local shown_devices = 5 -- the rest behind "More devices"
 local blueutil = "/opt/homebrew/bin/blueutil"
 
--- Nerd Font (Material Design) glyphs: SF Symbols has no Bluetooth logo
-local nerd_font = { family = "Hack Nerd Font", style = "Regular", size = 16.0 }
+local nerd_font = { family = settings.font.text, style = "Regular", size = 16.0 }
 local glyphs = {
   on = "󰂯", off = "󰂲", connected = "󰂱",
   Headphones = "󰋋", Headset = "󰋎", Keyboard = "󰌌", Mouse = "󰍽",
   ["Magic Trackpad"] = "󰟸", Speaker = "󰓃", Gamepad = "󰊗", other = "󰾰",
 }
 
-local bluetooth = sbar.add("item", "widgets.bluetooth", {
-  position = "right",
-  icon = {
-    string = glyphs.on,
-    color = colors.dim,
-    font = nerd_font,
-  },
-  label = { drawing = false },
-  update_freq = 30,
-})
-
--- One background for Wi-Fi and Bluetooth. Top: a bracket. Left (no brackets there): Wi-Fi draws
--- the cell, this item lies over it (see items/widgets/wifi.lua).
-layout.top_only("bracket", "widgets.network.bracket", { "widgets.wifi", bluetooth.name }, {
-  background = { color = colors.bg1 },
-})
-
-local padding = sbar.add("item", "widgets.bluetooth.padding", { position = "right" })
-
-layout.on(function(left)
-  padding:set({ width = left and settings.group_paddings or 6 }) -- top: gap to the next background: 10 pt
-  if left then
-    bluetooth:set(cell({
-      -- no label: undo cell()'s icon-over-label offsets
-      -- same row as Wi-Fi (items/widgets/wifi.lua): icon in the right half, no background of its
-      -- own, pulled down over Wi-Fi's 28 pt cell by a negative padding
-      icon = { width = settings.cell_width / 2, align = "center", padding_left = settings.cell_width / 2,
-               padding_right = 0, y_offset = 0 },
-      -- invisible background: keeps the 28 pt extent that the padding below cancels
-      background = { drawing = true, color = colors.transparent, border_width = 0, height = 28,
-                     y_offset = 0 },
-      padding_right = -28,
-      padding_left = 5,
-      -- vertical bar: "right" aligns the popup's bottom with the item's, so it grows upwards
-      -- (centered, the longer list ran off the bottom of the screen)
-      popup = { align = "right" },
-    }))
-  else
-    bluetooth:set(layout.merge(layout.top_cell(), {
-      icon = { padding_left = 6, padding_right = 8 },
-      background = { drawing = false, color = 0, height = 26, y_offset = 0, border_width = 2 },
-      padding_right = 5,
-      padding_left = 5,
-      popup = { align = "center" },
-    }))
-    bluetooth:set({ background = { drawing = false } }) -- after the color, which turns it on
-  end
-end)
+local seg = segment.add("widgets.bluetooth", { text = glyphs.on, fg = colors.dim, props = { update_freq = 30 } })
+local bluetooth = seg.item
 
 local p = popup(bluetooth)
 local powered = false
@@ -195,11 +145,9 @@ end
 local function render()
   local any_connected = false
   for _, d in ipairs(devices) do any_connected = any_connected or d.connected end
-  bluetooth:set({
-    icon = {
-      string = (not powered and glyphs.off) or (any_connected and glyphs.connected) or glyphs.on,
-      color = (not powered and colors.dim) or (any_connected and colors.accent) or colors.fg,
-    },
+  seg.update({
+    text = (not powered and glyphs.off) or (any_connected and glyphs.connected) or glyphs.on,
+    fg = (not powered and colors.dim) or (any_connected and colors.accent) or colors.fg,
   })
   if not p.is_open then return end
   if #rows.devices ~= shown_count() then p.rebuild() else fill_rows() end
@@ -287,7 +235,6 @@ end
 -- "More devices" is folded again at every opening
 p.on_toggle = function()
   if p.is_open then return p.close() end
-  if layout.is_left() then sbar.trigger("wifi_hide") end -- same cell: popups would overlap
   expanded = false
   p.open()
   refresh()
@@ -302,14 +249,4 @@ bluetooth:subscribe("system_woke", function()
     refresh(function() log("bluetooth: done") end)
   end)
 end)
-bluetooth:subscribe("mouse.clicked", function(env)
-  -- left bar: this item covers Wi-Fi's (same cell) and gets its clicks; buttons follow the icons:
-  -- left click = Wi-Fi (native menu; with a modifier: details), right click = this popup
-  if layout.is_left() and env.BUTTON ~= "right" then
-    p.close()
-    local mod = env.MODIFIER or "none"  -- "none" without a modifier key
-    sbar.trigger((mod ~= "none" and mod ~= "") and "wifi_details" or "wifi_menu")
-    return
-  end
-  p.on_toggle()
-end)
+bluetooth:subscribe("mouse.clicked", function() p.on_toggle() end)

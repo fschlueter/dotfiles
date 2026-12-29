@@ -3,36 +3,25 @@ local settings = require("settings")
 local layout = require("helpers.layout")
 local bar_display = require("helpers.bar_display")
 
--- Equivalent to the --bar domain. With position "left" the bar is vertical:
--- `height` is its thickness, items with position "left" stack from the top,
--- "right" from the bottom, and an item's `width` is its vertical extent.
--- Top bar: hangs from the screen's top edge; it overhangs that edge by the
--- corner radius, so only the other three sides show their rounded corners,
--- and its two ends keep `inset` from the screen edges. Full-width top bar
--- (exactly where the macOS menu bar is): `margin = -radius`.
--- Left bar: floats, `inset` from the screen's left edge and below the
--- unfolded macOS menu bar (items are centred on the whole bar thickness, so
--- an overhang would push them off the visible centre). sketchybar shortens a
--- vertical bar by y_offset at both ends, so the bottom gap is as large.
--- margin: along the bar (top) / away from the edge (left); y_offset: down
--- from the top edge (top) / along the bar (left).
-local radius = 6
-local inset = 6
+-- Equivalent to the --bar domain: a flat strip in the terminal's background color. With position "left"
+-- the bar is vertical: `height` is its thickness, items with position "left" stack from the top, "right"
+-- from the bottom, and an item's `width` is its vertical extent.
+-- It is opaque: segment.lua paints the bar's color behind the arrows.
 sbar.bar({
   display = bar_display.display(),
   topmost = "on", -- above the auto-hidden macOS menu bar
-  color = colors.bar.bg,
-  border_color = colors.bar.border,
-  border_width = 1, -- fine accent border (colors.bar.border)
-  corner_radius = radius,
-  margin = inset,
-  padding_right = 2,
-  padding_left = 2,
+  color = colors.bg,
+  border_width = 0,
+  corner_radius = 0,
+  margin = 0,
 })
 layout.on(function(left)
   sbar.bar({
     position = left and "left" or "top",
-    height = left and settings.bar_width or settings.bar_height + radius,
-    y_offset = left and settings.menu_bar_height + inset or -radius,
+    height = left and settings.bar_width or settings.bar_height,
+    -- left: along the bar, starts below the unfolded macOS menu bar (applied at both ends)
+    y_offset = left and settings.menu_bar_height or 0,
+    padding_left = left and 4 or 12, -- top: clear of the built-in display's round corners
+    padding_right = left and 4 or 12,
   })
 end)

@@ -17,33 +17,16 @@ return {
   -- Colors: the theme selected with `theme` for the "terminal" or for "herdr"
   theme_source = "terminal",
   paddings = 2,
-  group_paddings = 3,
 
   -- Top layout: bar thickness (macOS menu bar: 30 pt on the external displays)
   bar_height = 38,
   -- Left layout: the bar starts this far below the screen's top edge, so the auto-hidden
   -- macOS menu bar doesn't cover it when it unfolds (bar.lua)
   menu_bar_height = 30,
-  -- Left layout: cell backgrounds track the bar thickness with a 4 pt inset.
+  -- Left layout: cells are this much narrower than the bar.
   bar_width = bar_width,
   cell_width = bar_width - 2 * cell_background_inset,
   cell_background_height = 28,
 
-  icons = "sf-symbols", -- alternatively available: NerdFont
-
-  -- This is a font configuration for SF Pro and SF Mono (installed manually)
   font = require("helpers.default_font"),
-
-  -- Alternatively, this is a font config for JetBrainsMono Nerd Font
-  -- font = {
-  --   text = "JetBrainsMono Nerd Font", -- Used for text
-  --   numbers = "JetBrainsMono Nerd Font", -- Used for numbers
-  --   style_map = {
-  --     ["Regular"] = "Regular",
-  --     ["Semibold"] = "Medium",
-  --     ["Bold"] = "SemiBold",
-  --     ["Heavy"] = "Bold",
-  --     ["Black"] = "ExtraBold",
-  --   },
-  -- },
 }

@@ -21,15 +21,15 @@ sbar.default({
     font = {
       family = settings.font.text,
       style = settings.font.style_map["Semibold"],
-      size = 13.0
+      size = 12.0
     },
     color = colors.fg,
     padding_left = settings.paddings,
     padding_right = settings.paddings,
   },
   background = {
-    corner_radius = 9,
-    border_width = 2,
+    corner_radius = 0,
+    border_width = 0,
     border_color = colors.bg2,
     image = {
       corner_radius = 9,
@@ -39,20 +39,18 @@ sbar.default({
   },
   popup = {
     background = {
-      border_width = 2,
-      corner_radius = 9,
+      border_width = 1,
+      corner_radius = 0,
       border_color = colors.popup.border,
       color = colors.popup.bg,
-      shadow = { drawing = true },
+      shadow = { drawing = false },
     },
-    blur_radius = 50,
   },
   padding_left = 5,
   padding_right = 5,
   scroll_texts = true,
 })
--- Per layout (helpers/layout.lua re-applies them on a switch). Top bar: items move down by half
--- the corner-radius overhang (3 pt) to sit on the visible centre.
+-- Per layout (helpers/layout.lua re-applies them on a switch)
 layout.defaults(function(left)
-  return { y_offset = left and 0 or -3, background = { height = left and 28 or 26 } }
+  return { y_offset = 0, background = { height = left and 28 or 26 } }
 end)

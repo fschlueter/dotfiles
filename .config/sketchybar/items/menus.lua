@@ -2,7 +2,7 @@ local colors = require("colors")
 local settings = require("settings")
 local layout = require("helpers.layout")
 
--- Top layout only: the front app's menu row. It replaces the front app's name while shown
+-- Top layout only: the front app's menu row, right of the front app's name while shown
 -- (left click on front_app: event swap_menus_and_spaces, items/front_app.lua); the left bar
 -- opens the native menu instead.
 -- The row's items exist only while it is shown (sketchybar keeps a window per item, README,
@@ -33,10 +33,10 @@ local function create()
   end
 
   bracket = sbar.add("bracket", { pattern }, {
-    background = { color = colors.bg1 }
+    background = { color = colors.strip, height = 24 }
   })
 
-  -- Gap after the menu block, same as front_app's to the spaces
+  -- Gap after the menu block
   menu_padding = sbar.add("item", "menu.padding", {
     drawing = false,
     width = 15
@@ -124,24 +124,23 @@ end
 local shown = false  -- the row's items exist
 local placed = false -- ... and are in place (move_cmd is through)
 
--- restore_app: give front_app its name and padding back (not on a layout switch: front_app's
+-- restore_app: give front_app its padding back (not on a layout switch: front_app's
 -- applier has set them for the new layout already)
 local function hide(restore_app)
   menus_gen = menus_gen + 1
   shown, placed = false, false
   destroy()
   if restore_app then
-    sbar.set("front_app", { label = { drawing = true }, padding_right = app_pad })
+    sbar.set("front_app", { padding_right = app_pad })
   end
 end
 
--- Swaps the front app's name and its menus; the icon stays as the toggle back
+-- Shows or hides the front app's menus
 function M.toggle()
   if layout.is_left() then return end
   if shown then return hide(true) end
   shown = true
   create()
-  sbar.set("front_app", { label = { drawing = false } })
   sbar.exec(move_cmd, function()
     if not shown then return end
     placed = true

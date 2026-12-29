@@ -1,13 +1,15 @@
+-- One monospaced Nerd Font for everything, as in Ghostty; it holds the icons and the powerline
+-- glyphs too. Only app icons use sketchybar-app-font.
 return {
-  text = "SF Pro", -- Used for text
-  numbers = "SF Mono", -- Used for numbers
+  text = "MesloLGS Nerd Font",
+  numbers = "MesloLGS Nerd Font",
 
-  -- Unified font style map
+  -- The font has only these two weights
   style_map = {
     ["Regular"] = "Regular",
-    ["Semibold"] = "Semibold",
+    ["Semibold"] = "Regular",
     ["Bold"] = "Bold",
-    ["Heavy"] = "Heavy",
-    ["Black"] = "Black",
+    ["Heavy"] = "Bold",
+    ["Black"] = "Bold",
   }
 }

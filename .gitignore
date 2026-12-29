@@ -4,7 +4,6 @@
 .config/ghostty/theme-herdr
 .config/sketchybar/layout
 .config/sketchybar/bar_display
-.config/sketchybar/compact
 .config/ghostty/theme.ghostty
 # matplotlib caches (stow may link the whole ~/.matplotlib here)
 .matplotlib/*

@@ -6,8 +6,6 @@
 -- An applier must set every property it sets for one layout also for the other (to that
 -- layout's value or the default), or the value sticks after a switch. Check a change with
 -- tools/item_diff.sh: a fresh load in a layout and a switch to it must dump the same.
--- Items only the top layout shows are added and removed (top_only()), not hidden:
--- sketchybar keeps a window for every item, hidden or not (README, Known limits).
 local settings = require("settings")
 
 local M = { appliers = {} }
@@ -31,42 +29,10 @@ function M.merge(base, extra)
   return base
 end
 
--- Top-layout values of the properties helpers/cell.lua sets (default sizes, paddings, fonts),
--- to undo a cell on a switch to top; merge item-specific values over it.
-function M.top_cell()
-  local p = settings.paddings
-  return {
-    icon = { width = "dynamic", align = "left", padding_left = p, padding_right = p, y_offset = 0 },
-    label = {
-      width = "dynamic", align = "left", padding_left = p, padding_right = p, y_offset = 0,
-      font = { family = settings.font.text, style = settings.font.style_map["Semibold"], size = 13.0 },
-    },
-    background = { drawing = false },
-  }
-end
-
 -- fn(left) runs now and on every switch
 function M.on(fn)
   M.appliers[#M.appliers + 1] = fn
   fn(is_left())
-end
-
--- An item only the top layout has (brackets: they don't work on the left bar): added for top,
--- removed for left, now and on every switch. Not tracked for the layout defaults (it gets the
--- top's when added).
-function M.top_only(kind, name, ...)
-  local args, exists = table.pack(...), false
-  M.on(function(left)
-    if left and exists then
-      sbar.remove(name)
-    elseif not left and not exists then
-      local was = recording
-      recording = false
-      sbar.add(kind, name, table.unpack(args, 1, args.n))
-      recording = was
-    end
-    exists = not left
-  end)
 end
 
 -- Layout-dependent defaults: fn(left) returns { y_offset = n, background = { height = n } }.

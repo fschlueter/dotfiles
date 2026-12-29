@@ -1,6 +1,6 @@
 -- AeroSpace workspaces, for both layouts.
 -- One item per workspace: its name plus the app icons of its windows. Shown when it
--- has windows or is visible; the focused one is highlighted. Click switches to it,
+-- has windows or is visible; the focused one is highlighted. Top: one quiet strip that ends in an arrow. Click switches to it,
 -- right click opens a popup listing all windows.
 -- Updated on `aerospace_workspace_change` (exec-on-workspace-change in aerospace.toml)
 -- and on macOS window/app events.
@@ -8,6 +8,7 @@ local colors = require("colors")
 local settings = require("settings")
 local layout = require("helpers.layout")
 local bar_display = require("helpers.bar_display")
+local segment = require("helpers.segment")
 local app_icons = require("helpers.app_icons")
 local app_name = require("helpers.front_app_name").name
 
@@ -43,54 +44,41 @@ local function props(name)
     drawing = false,
     icon = {
       string = name,
-      font = { style = settings.font.style_map["Bold"], size = 13.0 },
+      font = segment.text_font,
       color = colors.dim,
     },
     label = { color = colors.dim },
-    background = {
-      color = colors.bg1,
-      border_width = 1,
-      border_color = colors.bg1,
-    },
-    padding_left = 2,
-    padding_right = 2,
+    background = { color = colors.strip, height = segment.height },
+    padding_left = 0,
+    padding_right = 0,
   }
 end
 
 -- Layout part of a workspace item's properties
 local function layout_props(left)
   if left then
-    -- one row across the cell: name, then the app icons centred in an inset box
-    -- The box (label background) always ends at the cell's right edge; x_offset moves it
-    -- inside, the negative padding_left moves the icons along (found by trial).
-    local name_width, shift = 20, 3
+    -- one row across the cell: name, then the app icons
+    local name_width = 20
     return {
       icon = { width = name_width, align = "center", padding_left = 0, padding_right = 0 },
       label = {
-        width = settings.cell_width - name_width - 5,
+        width = settings.cell_width - name_width,
         align = "center",
-        padding_left = -(shift + 1),
+        padding_left = 0,
         padding_right = 0,
-        background = { drawing = true, color = colors.bg, height = 20, corner_radius = 6,
-                       x_offset = -shift },
-        font = "sketchybar-app-font:Regular:10.0",
+        font = "sketchybar-app-font:Regular:11.0",
       },
-      background = { height = 28 },
     }
   end
   return {
-    icon = { width = "dynamic", align = "left", padding_left = 8,
-             padding_right = settings.paddings },
+    icon = { width = "dynamic", align = "left", padding_left = 7, padding_right = 5 },
     label = {
       width = "dynamic",
       align = "left",
-      padding_left = settings.paddings,
-      padding_right = 8,
-      -- (no color: setting one turns the background on)
-      background = { drawing = false, height = 0, corner_radius = 0, x_offset = 0 },
-      font = "sketchybar-app-font:Regular:14.0",
+      padding_left = 0,
+      padding_right = 7,
+      font = "sketchybar-app-font:Regular:13.0",
     },
-    background = { height = 24 },
   }
 end
 
@@ -185,7 +173,12 @@ for i, name in ipairs(names) do
   index_of[name] = i
 end
 
-local gap = sbar.add("item", "spaces.gap", { width = settings.group_paddings }) -- left only
+local strip_end = sbar.add("item", "spaces.end", { -- top only
+  padding_left = 0,
+  icon = { string = segment.glyphs.right, font = segment.glyph_font, color = colors.strip,
+           padding_left = 0, padding_right = 0 },
+  label = { drawing = false },
+})
 
 local state = {}  -- last parsed state
 local sent = {}   -- name -> key of what draw() last sent, so it sets only items that changed
@@ -199,19 +192,16 @@ local function draw()
     elseif not s then
       space:set({ drawing = false })
     else
-      local hl = s.focused and colors.accent or (s.visible and colors.fg or colors.dim)
+      local text = s.focused and colors.bg or (s.visible and colors.fg or colors.dim)
       space:set({
         drawing = s.apps ~= "" or s.focused or s.visible,
-        icon = { color = hl },
+        icon = { color = text },
         label = {
           string = s.apps,
           drawing = s.apps ~= "",
-          color = s.focused and colors.fg or colors.dim,
+          color = text,
         },
-        background = {
-          color = s.focused and colors.bg2 or colors.bg1,
-          border_color = s.focused and colors.accent or colors.bg1,
-        },
+        background = { color = s.focused and colors.green or colors.strip },
       })
     end
     sent[name] = key
@@ -289,7 +279,7 @@ end
 layout.on(function(left)
   local p = layout_props(left)
   for _, space in pairs(spaces) do space:set(p) end
-  gap:set({ drawing = left })
+  strip_end:set({ drawing = not left })
   max_apps = left and 2 or 6
   close_popup()
   sent = {}

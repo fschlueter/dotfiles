@@ -25,6 +25,8 @@ if t then
     orange = s[11],                       -- warning
     blue = s[4],                          -- info: graphs, rates, sliders
     magenta = s[5],
+    cyan = s[6],
+    white = s[7],
     bg = t.background,
     bg1 = s[0],                           -- item cells
     bg2 = t["selection-background"] or s[0], -- raised cells (Apple, calendar)
@@ -41,6 +43,8 @@ else
     orange = 0xfff39660,
     blue = 0xff76cce0,
     magenta = 0xffb39df3,
+    cyan = 0xff85d3f2,
+    white = 0xffc1c2c9,
     bg = 0xff2c2e34,
     bg1 = 0xff363944,
     bg2 = 0xff414550,
@@ -48,8 +52,9 @@ else
 end
 
 c.transparent = 0x00000000
-c.bar = { bg = with_alpha(c.bg, 0.94), border = c.accent }
-c.popup = { bg = with_alpha(c.bg, 0.75), border = c.dim }
+-- Segments (helpers/segment.lua): dark text (c.bg) on a color, or c.fg on the quiet strip
+c.strip = c.bg1
+c.popup = { bg = c.bg, border = c.accent }
 c.with_alpha = with_alpha
 
 return c

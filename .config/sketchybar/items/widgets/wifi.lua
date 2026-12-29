@@ -1,52 +1,16 @@
 local icons = require("icons")
 local colors = require("colors")
 local settings = require("settings")
-local layout = require("helpers.layout")
+local segment = require("helpers.segment")
 local popup = require("helpers.popup")
 
--- No up/down rates (dropped): stop the network_load event provider an older config may have
--- left running.
-sbar.exec("killall network_load >/dev/null 2>&1")
+local popup_width = 290
 
-local popup_width = 250
-
-local wifi = sbar.add("item", "widgets.wifi", {
-  position = "right",
-  icon = { string = icons.wifi.connected },
-  label = { drawing = false },
-  popup = { height = 30 },
+local seg = segment.add("widgets.wifi", {
+  text = icons.wifi.connected,
+  props = { popup = { height = 30 } },
 })
--- One background with Bluetooth (items/widgets/bluetooth.lua, required after this file, which
--- adds the group padding). Top: its bracket. Left (no brackets): one cell; Wi-Fi draws it (an
--- empty label fills the right half) and Bluetooth lies over it with a transparent background.
-layout.on(function(left)
-  if left then
-    wifi:set({
-      -- Side by side with Bluetooth in one cell: Wi-Fi draws the cell and its icon in the left
-      -- half; Bluetooth (items/widgets/bluetooth.lua) overlaps this row with its icon in the right half.
-      -- an empty label fills the right half, so the background spans the whole cell
-      icon = { width = settings.cell_width / 2, align = "center", padding_left = 0,
-               padding_right = 0, y_offset = 0 },
-      label = { drawing = true, string = "", width = settings.cell_width / 2, padding_left = 0,
-                padding_right = 0 },
-      background = { drawing = true, color = colors.bg1, height = 28, y_offset = 0 },
-      padding_left = 0, -- the side facing Bluetooth
-      padding_right = 5,
-      -- vertical bar: "right" aligns the popup's bottom with the item's, so it grows upwards
-      popup = { align = "right" },
-    })
-  else
-    wifi:set({
-      icon = { width = "dynamic", align = "left", padding_left = 8, padding_right = 6, y_offset = 0 },
-      label = { drawing = false, string = "", width = "dynamic", padding_left = 0, padding_right = 0 },
-      background = { drawing = false, color = 0, height = 26, y_offset = 0 },
-      padding_left = 5,
-      padding_right = 5,
-      popup = { align = "center" },
-    })
-    wifi:set({ background = { drawing = false } }) -- after the color, which turns it on
-  end
-end)
+local wifi = seg.item
 
 -- State comes from helpers/wifi_scan (see its README.md), started once per bar load in --watch
 -- mode: it triggers `wifi_state` (STATE, SSID, RSSI) on every change of power, network or signal
@@ -61,7 +25,7 @@ local current_ssid = ""
 
 -- Left click: the native Wi-Fi menu of Control Centre (the menu bar item, also when the menu
 -- bar is hidden; the alias is localized, see `sketchybar --query default_menu_items`).
--- Right click (left bar: ⌥+left click, see README): popup with the connection details (click a row to copy it).
+-- Right click: popup with the connection details (click a row to copy it).
 -- The rows exist only while the popup is open (helpers/popup.lua).
 local p = popup(wifi)
 
@@ -157,15 +121,7 @@ wifi:subscribe("wifi_state", function(env)
   else
     string, color = icons.wifi.connected, level_colors[level]
   end
-  wifi:set({ icon = { string = string, color = color } })
+  seg.update({ text = string, fg = color })
 end)
 
 wifi:subscribe("mouse.clicked", on_click)
--- Left bar: Bluetooth lies over this item and gets its clicks (items/widgets/bluetooth.lua) and
--- forwards its left clicks here: plain = native Wi-Fi menu, with a modifier = details.
-sbar.add("event", "wifi_details")
-sbar.add("event", "wifi_menu")
-wifi:subscribe("wifi_details", function() on_click({ BUTTON = "right" }) end)
-wifi:subscribe("wifi_menu", function() on_click({ BUTTON = "left" }) end)
-sbar.add("event", "wifi_hide")
-wifi:subscribe("wifi_hide", p.close)

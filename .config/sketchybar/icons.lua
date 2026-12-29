@@ -1,92 +1,18 @@
-local settings = require("settings")
-
-local icons = {
-  sf_symbols = {
-    plus = "􀅼",
-    loading = "􀖇",
-    apple = "􀣺",
-    gear = "􀍟",
-    cpu = "􀫥",
-    clipboard = "􀉄",
-
-    switch = {
-      on = "􁏮",
-      off = "􁏯",
-    },
-    volume = {
-      _100="􀊩",
-      _66="􀊧",
-      _33="􀊥",
-      _10="􀊡",
-      _0="􀊣",
-    },
-    battery = {
-      _100 = "􀛨",
-      _75 = "􀺸",
-      _50 = "􀺶",
-      _25 = "􀛩",
-      _0 = "􀛪",
-      charging = "􀢋"
-    },
-    wifi = {
-      upload = "􀄨",
-      download = "􀄩",
-      connected = "􀙇",
-      disconnected = "􀙈",
-      router = "􁓤",
-    },
-    media = {
-      back = "􀊊",
-      forward = "􀊌",
-      play_pause = "􀊈",
-    },
+-- Nerd Font glyphs (escaped: they are invisible in most editors)
+return {
+  apple = "\u{F179}",
+  clipboard = "\u{F0147}",
+  battery = {
+    _100 = "\u{F0079}",
+    _75 = "\u{F0080}",
+    _50 = "\u{F007E}",
+    _25 = "\u{F007B}",
+    _0 = "\u{F0083}",
+    charging = "\u{F0084}",
   },
-
-  -- Alternative NerdFont icons
-  nerdfont = {
-    plus = "",
-    loading = "",
-    apple = "",
-    gear = "",
-    cpu = "",
-    clipboard = "Missing Icon",
-
-    switch = {
-      on = "󱨥",
-      off = "󱨦",
-    },
-    volume = {
-      _100="",
-      _66="",
-      _33="",
-      _10="",
-      _0="",
-    },
-    battery = {
-      _100 = "",
-      _75 = "",
-      _50 = "",
-      _25 = "",
-      _0 = "",
-      charging = ""
-    },
-    wifi = {
-      upload = "",
-      download = "",
-      connected = "󰖩",
-      disconnected = "󰖪",
-      router = "Missing Icon"
-    },
-    media = {
-      back = "",
-      forward = "",
-      play_pause = "",
-    },
-  },
+  volume = { high = "\u{F057E}", medium = "\u{F0580}", low = "\u{F057F}", off = "\u{F075F}" },
+  wifi = { connected = "\u{F05A9}", disconnected = "\u{F05AA}", router = "\u{F0469}" },
+  coffee = { on = "\u{F0176}", off = "\u{F06CA}" },
+  load = { cpu = "\u{F061A}", gpu = "\u{F0379}", memory = "\u{F035B}" },
+  chevron = { down = "\u{F078}", right = "\u{F054}" },
 }
-
-if not (settings.icons == "NerdFont") then
-  return icons.sf_symbols
-else
-  return icons.nerdfont
-end
