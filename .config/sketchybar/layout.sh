@@ -59,7 +59,8 @@ esac
 read -r gap_left gap_top < <(lua -e "s = dofile('$dir/settings.lua')
   print(s.bar_inset + s.bar_width + 10, s.bar_inset + s.bar_height + 10)")
 # hidden in both layouts; the setting covers all displays
-osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true'
+osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true' \
+  || echo "layout.sh: menu bar not hidden: allow sketchybar to control System Events (Automation)" >&2
 [ "${screen-}" = built-in ] && monitor='"built-in"' || monitor=main
 if [ "$next" = left ]; then
   left="[{ monitor.$monitor = $gap_left }, 10]"

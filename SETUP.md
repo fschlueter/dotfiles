@@ -36,7 +36,7 @@ git clone git@github.com:fschlueter/dotfiles.git ~/.dotfiles
 - [ ] App Store: Amphetamine, AusweisApp, uBlock Origin Lite, geteduroam; Pages, Numbers, Keynote if wanted
 - [ ] By hand: oMLX (then load its models), Ivanti Secure Access (VPN)
 - [ ] Start AeroSpace (it starts borders, and itself at login from then on), then `brew services start sketchybar`
-- [ ] Permissions macOS asks for: Accessibility for AeroSpace, sketchybar, Raycast and Handy; Microphone for Handy; Automation (Amphetamine) and
+- [ ] Permissions macOS asks for: Accessibility for AeroSpace, sketchybar, Raycast and Handy; Microphone for Handy; Automation (Amphetamine, System Events) and
   Location (Wi-Fi names) for sketchybar: [its README](.config/sketchybar/README.md), Requirements
 - [ ] sudoers rule for sketchybar's energy mode switch: same place
 - [ ] Rex: **Add Remote Host…** with `ssh://USER@HOST` for each server (`install.sh` installs the Rex server on Linux hosts)

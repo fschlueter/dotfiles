@@ -93,7 +93,8 @@
 - Fonts: MesloLGS Nerd Font; `sketchybar-app-font` v3.0.20 in `~/Library/Fonts` (matches
   `helpers/app_icons.lua`).
 - Accessibility for sketchybar / `menus` (menus, Force Quit, Control Centre menus).
-- Automation permission for Amphetamine (asked at the first status poll, right after the load).
+- Automation permission for Amphetamine (asked at the first status poll, right after the load) and
+  System Events (`layout.sh` hides the menu bar; without it the layout still switches).
 - Location Services for `WifiScan.app` (SSIDs; without it the icon shows "not connected"): run once
   `open -W ~/.config/sketchybar/helpers/wifi_scan/bin/WifiScan.app --args --authorize`
   (details: `helpers/wifi_scan/README.md`).
