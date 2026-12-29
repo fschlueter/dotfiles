@@ -13,4 +13,5 @@
 ^/\.claude
 ^/\.githooks
 ^/\.shellcheckrc
+^/\.luarc\.json
 ^/\.npmrc
