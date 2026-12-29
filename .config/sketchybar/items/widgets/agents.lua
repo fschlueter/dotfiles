@@ -1,5 +1,6 @@
--- Coding agents in herdr, beside the spaces: one cell per state with their number, from the left those that
--- ask something, have just finished, and work. A state without agents is hidden. A click goes to the
+-- Coding agents in herdr, after the spaces: a robot that sets them apart from the spaces, then one cell per state
+-- with their number: those that ask something, have just finished, and work. A state without agents is hidden,
+-- without any also the robot. A click goes to the
 -- state's first agent, the next click to the next one.
 local colors = require("colors")
 local icons = require("icons")
@@ -13,11 +14,13 @@ local list = herdr .. " agent list 2>/dev/null | /opt/homebrew/bin/jq -r"
 local fresh_time = 30 * 60
 
 local states = { "blocked", "done", "working" }
-local cells = segment.pill("agents", {
+local segments = segment.tail({
+  { "agents", { hidden = true, color = colors.magenta, fg = colors.bg, text = icons.agent.robot } },
   { "agents.blocked", { hidden = true, color = colors.red, fg = colors.bg, props = { update_freq = 5, updates = true } } },
   { "agents.done", { hidden = true, color = colors.green, fg = colors.bg } },
   { "agents.working", { hidden = true } },
 })
+local robot, cells = segments[1], { table.unpack(segments, 2) }
 local before = {}   -- pane -> status at the last poll
 local finished = {} -- pane -> time it became done
 local shown = {}    -- state -> its panes
@@ -36,6 +39,7 @@ local function show(out)
     end
   end
   before, shown = now, panes
+  robot.update({ hidden = not (panes.blocked[1] or panes.done[1] or panes.working[1]) })
   for i, state in ipairs(states) do
     local count = #panes[state]
     local lines = { icons.agent[state], tostring(count) }

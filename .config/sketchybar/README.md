@@ -33,7 +33,7 @@
     of texts without a fixed width (they follow the text).
 - **Look**: flat powerline segments like the oh-my-posh prompt, in Ghostty's font (`settings.lua`).
   `helpers/segment.lua` draws the right side: one item per segment, its icon is the arrow, its label the text;
-  `segment.pill` makes a separate group with round ends (agents);
+  `segment.tail` adds segments after the spaces (agents);
   a segment is quiet (`colors.strip`) or takes a color when something needs attention. On the left bar the arrows point
   down from the top and up from the bottom: images at the top edge of each cell (`segment.edge`, drawn by
   `pixel_art.write_edge`). Icons are Nerd Font glyphs
@@ -77,7 +77,7 @@
 | Front app (`front_app.lua`, `app_menu.lua`) | app name (left bar: its icon) | left: popup with the app's menus, a click unfolds one (first 30 entries), a click on an entry runs it; submenus and "Show all…" open the native menu; right: native app menu |
 | Spaces (`spaces.lua`) | one cell per AeroSpace workspace: its name, then its apps' icons | click: switch workspace; right: window list |
 | Load (`load.lua`, `memory_popup.lua`) | network rates, memory available, CPU; GPU only from 80 %. One poll every 5 s; colored above warning levels | click on the memory: popup like oMLX's Memory panel: used / total, bar and values of wired, app, compressed and available memory (from the same poll) |
-| Agents (`agents.lua`) | group beside the spaces: herdr's coding agents, polled every 5 s, a cell with the number for each state: asking something (red), finished in the last 30 minutes and not yet looked at (green), working | click: go to an agent of that state in herdr, again for the next one |
+| Agents (`agents.lua`) | after the spaces, set apart by a robot on its own color: herdr's coding agents, polled every 5 s, a cell with the number for each state: asking something (red), finished in the last 30 minutes and not yet looked at (green), working | click: go to an agent of that state in herdr, again for the next one |
 | Next event (`next_event.lua`) | between Amphetamine and the load, on blue: title (top bar only) and time left of today's next event, from 90 minutes before; yellow in the last 10; hidden otherwise | click: the calendar's popup |
 | Amphetamine (`helpers/amphetamine.sh`) | cup (dim: no session), time left of a timed session; state polled every 30 s | left: popup with session state, start (durations) / end, Amphetamine's own menu; right: toggle a session |
 | Bluetooth | state icon | popup: paired devices (click connects), power toggle, Bluetooth menu |

@@ -11,7 +11,7 @@
 --   s.item             the sketchybar item
 --   s.update({ ... })  changes color, fg, hidden, text or lines
 --   segment.refresh()  draws them; needed once, after the last add
--- M.pill: a group of its own, with round ends. M.path, M.tip and M.cap: the segments at the left end and the
+-- M.tail: segments after the spaces, up to the end of the left row. M.path, M.tip and M.cap: the segments at the left end and the
 -- ends of the rows.
 -- An arrow has its own segment's color on the color of the next segment to the left, so a changed color
 -- or a hidden segment also redraws its neighbour (refresh()). The glyphs end 1 px before their advance width:
@@ -23,7 +23,7 @@ local pixel_art = require("helpers.pixel_art")
 
 local M = {}
 local segments = {} -- those of M.add in the order added: rightmost first
-local pills = {}    -- { cells = segments from the left, tip = item of the right end }
+local tail -- { cells = segments from the left, tip = item of the row's last arrow, before = color of the last space }
 
 M.glyphs = { right = "\u{E0B0}", left = "\u{E0B2}", left_thin = "\u{E0B3}",
              cap_left = "\u{E0B6}", cap_right = "\u{E0B4}" }
@@ -37,10 +37,6 @@ local text_height, text_height2 = 22, 32 -- with one and two lines
 M.cell_height = text_height + M.arrow_depth
 M.cell_offset = -M.arrow_depth / 2
 local cap_depth = 12
-local pill_gap = 40 -- left bar: empty space between the spaces and a pill
--- Top bar: a pill keeps a fixed place, its middle this far left of the bar's: about halfway between
--- the spaces and the notch. So it does not move when the spaces or the app's name change.
-local pill_shift = 260
 
 -- Left bar: background properties of a cell with an image at its top edge, in the color above it. shape: see
 -- pixel_art.write_edge; between equal colors the arrow is only a line.
@@ -93,8 +89,8 @@ local function structure(s, form)
 end
 
 -- Draws a segment if something changed. before: color of the visible one at its arrow's side (nil: none).
--- pill: the arrow points right (left bar: down) and is the previous cell's; the first cell has a round end.
-local function draw(s, before, pill)
+-- in_tail: the arrow points right (left bar: down) and is the previous cell's; neighbours differ in color.
+local function draw(s, before, in_tail)
   local form = not layout.is_left() and "top" or s.lines[2] and "two" or "one"
   if form ~= s.form then
     structure(s, form)
@@ -104,27 +100,20 @@ local function draw(s, before, pill)
   if key == s.sent then return end
   s.sent = key
   local props = { drawing = not s.hidden, label = { color = s.fg } }
-  if pill then props.padding_left = form ~= "top" and not before and pill_gap or 0 end
   if form == "top" then
-    local thin = before == s.color -- same color: a thin line instead of an invisible arrow
     props.label.string = s.text
     props.background = { color = s.color }
-    if not pill then
-      props.icon = { string = thin and M.glyphs.left_thin or M.glyphs.left, color = thin and colors.dim or s.color,
-                     background = { color = before or colors.bg } }
-    elseif before then
+    if in_tail then
       props.icon = { string = M.glyphs.right, color = before, background = { color = s.color } }
     else
-      props.icon = { string = M.glyphs.cap_left, color = s.color, background = { color = colors.bg } }
+      local thin = before == s.color -- same color: a thin line instead of an invisible arrow
+      props.icon = { string = thin and M.glyphs.left_thin or M.glyphs.left, color = thin and colors.dim or s.color,
+                     background = { color = before or colors.bg } }
     end
   else
     local height = form == "two" and text_height2 or text_height
     props.label.string = s.lines[2] or s.lines[1]
-    if pill and not before then
-      props.background = M.edge("top", height + cap_depth, s.color, colors.bg, cap_depth)
-    else
-      props.background = M.edge(pill and "down" or "up", height + M.arrow_depth, s.color, before or colors.bg)
-    end
+    props.background = M.edge(in_tail and "down" or "up", height + M.arrow_depth, s.color, before or colors.bg)
     if form == "two" then props.icon = { string = s.lines[1], color = s.fg } end
   end
   s.item:set(props)
@@ -132,23 +121,17 @@ end
 
 function M.refresh()
   for i, s in ipairs(segments) do draw(s, neighbour(i)) end
-  for _, pill in ipairs(pills) do
-    local before
-    for _, s in ipairs(pill.cells) do
-      draw(s, before, pill)
-      if not s.hidden then before = s.color end
-    end
-    local key = (before or "none") .. tostring(layout.is_left())
-    if key ~= pill.sent then
-      pill.sent = key
-      local props = { drawing = before ~= nil }
-      if before and layout.is_left() then
-        props.background = M.edge("bottom", cap_depth, colors.bg, before, cap_depth)
-      elseif before then
-        props.icon = { color = before }
-      end
-      pill.tip:set(props)
-    end
+  if not tail then return end
+  local before = tail.before
+  for _, s in ipairs(tail.cells) do
+    draw(s, before, true)
+    if not s.hidden then before = s.color end
+  end
+  local key = before .. tostring(layout.is_left())
+  if key ~= tail.sent then
+    tail.sent = key
+    tail.tip:set(layout.is_left() and { background = M.edge("down", M.arrow_depth, colors.bg, before) }
+      or { icon = { color = before } })
   end
 end
 layout.on(M.refresh)
@@ -228,7 +211,11 @@ end
 
 -- Color of the last path segment, and the color its arrow points onto
 function M.path_color() return last_path.color end
-function M.set_after_path(color) last_path.item:set({ label = { background = { color = color } } }) end
+function M.set_after_path(color)
+  if last_path.after == color then return end
+  last_path.after = color
+  last_path.item:set({ label = { background = { color = color } } })
+end
 
 -- An end of a row without text. Top bar: a glyph; left bar: an empty cell, whose background the caller sets.
 function M.tip(name, position, glyph, color)
@@ -249,21 +236,20 @@ function M.tip(name, position, glyph, color)
   return tip
 end
 
--- A group with round ends after the spaces, hidden while all its cells are. cells: { name, opts } from the left,
--- opts as for M.add. Returns their segments.
-function M.pill(name, cells)
-  local pill = { cells = {} }
-  for i, cell in ipairs(cells) do pill.cells[i] = new(cell[1], cell[2], "left") end
-  pill.tip = M.tip(name .. ".end", "left", M.glyphs.cap_right, colors.strip)
-  pill.tip:set({ drawing = false })
-  layout.on(function(left)
-    local side = left and "left" or "center"
-    for _, s in ipairs(pill.cells) do s.item:set({ position = side }) end
-    -- the padding counts as part of the centred group, which moves it by half
-    pill.tip:set({ position = side, padding_right = left and 0 or 2 * pill_shift })
-  end)
-  pills[#pills + 1] = pill
-  return pill.cells
+-- The end of the left row: segments after the spaces, and the last arrow. cells: { name, opts } from the left, opts
+-- as for M.add. Returns their segments. Added once, after the spaces.
+function M.tail(cells)
+  tail = { cells = {}, before = colors.strip }
+  for i, cell in ipairs(cells) do tail.cells[i] = new(cell[1], cell[2], "left") end
+  tail.tip = M.tip("left.end", "left", M.glyphs.right, colors.strip)
+  return tail.cells
+end
+
+-- Color of the last visible space
+function M.set_before_tail(color)
+  if not tail or tail.before == color then return end
+  tail.before = color
+  M.refresh()
 end
 
 -- A round end of the bar: "left" (only on the top bar, see M.path) or "right" (left bar: the bottom)

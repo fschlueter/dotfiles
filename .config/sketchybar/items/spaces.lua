@@ -191,8 +191,6 @@ for i, name in ipairs(names) do
   index_of[name] = i
 end
 
-local strip_end = segment.tip("spaces.end", "left", segment.glyphs.right, colors.strip)
-
 local state = {}  -- last parsed state: name -> { focused, visible, icons = one per app }
 local sent = {}   -- name -> key of what draw() last sent, so it sets only items that changed
 
@@ -235,13 +233,9 @@ local function draw()
       prev = color
     end
   end
-  -- the arrows at both ends of the strip
-  local ends = (first or "") .. "|" .. (prev or "")
-  if first and ends ~= sent[strip_end] then
-    sent[strip_end] = ends
+  if first then -- the neighbours' arrows
     segment.set_after_path(first)
-    strip_end:set({ icon = { color = prev } })
-    if left then strip_end:set({ background = segment.edge("down", segment.arrow_depth, colors.bg, prev) }) end
+    segment.set_before_tail(prev)
   end
 end
 
