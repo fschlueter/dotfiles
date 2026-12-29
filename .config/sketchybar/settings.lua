@@ -9,9 +9,9 @@ local function read_layout()
   return layout == "left" and "left" or "top"
 end
 
--- Left layout; layout.sh reads both for the window gap
+-- Left layout
 local cell_width = 40
-local cell_margin = 8 -- on both sides of the cells
+local cell_margin = 4 -- between the cells and the bar's edge
 
 return {
   layout = read_layout(),
@@ -28,6 +28,7 @@ return {
   bar_width = cell_width + 2 * cell_margin,
   cell_width = cell_width,
   cell_margin = cell_margin,
+  bar_inset = 6, -- the bar floats this far from the screen edges
 
   -- One monospaced Nerd Font for everything, as in Ghostty; it holds the icons and the powerline glyphs too.
   -- Its only weights are Regular and Bold. App icons use sketchybar-app-font.

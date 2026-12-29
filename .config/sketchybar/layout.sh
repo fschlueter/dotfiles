@@ -57,7 +57,7 @@ esac
 # AeroSpace outer gaps: the usual 10 (left) / 12 (top), plus the bar's thickness
 # (settings.lua) on the display the bar is on. The built-in display keeps 12 on top.
 read -r gap_left gap_top < <(lua -e "s = dofile('$dir/settings.lua')
-  print(s.bar_width + 10, s.bar_height - s.menu_bar_height + 12)")
+  print(s.bar_inset + s.bar_width + 10, s.bar_height - s.menu_bar_height + 12)")
 [ "${screen-}" = built-in ] && monitor='"built-in"' || monitor=main
 if [ "$next" = left ]; then
   left="[{ monitor.$monitor = $gap_left }, 10]"
