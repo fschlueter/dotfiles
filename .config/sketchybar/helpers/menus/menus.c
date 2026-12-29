@@ -317,13 +317,51 @@ AXUIElementRef ax_get_front_app() {
   return AXUIElementCreateApplication(pid);
 }
 
+// The menu of an app's first menu bar extra, in groups separated by lines, counted from 0. group < 0: prints
+// "<group><TAB><title>" for each enabled entry; else presses the group's first enabled one. Returns the exit code.
+int ax_extra_menu(AXUIElementRef app, int group) {
+  CFTypeRef bar = NULL;
+  AXUIElementCopyAttributeValue(app, kAXExtrasMenuBarAttribute, &bar);
+  if (!bar) return 1;
+  CFArrayRef extras = ax_children(bar);
+  CFRelease(bar);
+  if (!extras) return 1;
+  CFArrayRef entries = CFArrayGetCount(extras) > 0 ? ax_get_entries(CFArrayGetValueAtIndex(extras, 0)) : NULL;
+  int current = 0, result = group < 0 && entries ? 0 : 1;
+  for (CFIndex i = 0; entries && i < CFArrayGetCount(entries); i++) {
+    AXUIElementRef entry = (AXUIElementRef)CFArrayGetValueAtIndex(entries, i);
+    CFStringRef title = ax_get_title(entry);
+    char text[512];
+    bool is_line = !to_text(title, text, sizeof(text));
+    if (title) CFRelease(title);
+    if (is_line) {
+      current++;
+      continue;
+    }
+    CFTypeRef enabled = NULL;
+    AXUIElementCopyAttributeValue(entry, kAXEnabledAttribute, &enabled);
+    bool is_enabled = enabled == kCFBooleanTrue;
+    if (enabled) CFRelease(enabled);
+    if (!is_enabled) continue;
+    if (group < 0) printf("%d\t%s\n", current, text);
+    else if (current == group) {
+      result = AXUIElementPerformAction(entry, kAXPressAction) == kAXErrorSuccess ? 0 : 1;
+      break;
+    }
+  }
+  if (entries) CFRelease(entries);
+  CFRelease(extras);
+  return result;
+}
+
 int main (int argc, char **argv) {
   if (argc == 1) {
     printf("Usage: %s -l                         pid and menus of the front app\n"
            "       %s -e pid menu max            entries of a menu\n"
            "       %s -p pid menu [index title]  press an entry, or open the menu\n"
-           "       %s -s menu|alias              open a menu of the front app, or a menu bar extra\n",
-           argv[0], argv[0], argv[0], argv[0]);
+           "       %s -s menu|alias              open a menu of the front app, or a menu bar extra\n"
+           "       %s -x pid [group]             entries of an app's own menu bar extra, or press a group's first\n",
+           argv[0], argv[0], argv[0], argv[0], argv[0]);
     exit(0);
   }
   ax_init();
@@ -339,6 +377,13 @@ int main (int argc, char **argv) {
     int id = atoi(argv[3]), result = 0;
     if (argv[1][1] == 'e') ax_print_entries(app, id, argc > 4 ? atoi(argv[4]) : 1000);
     else result = ax_press_entry(app, id, argc > 5 ? atoi(argv[4]) : -1, argc > 5 ? argv[5] : NULL);
+    CFRelease(app);
+    return result;
+  } else if (argc >= 3 && strcmp(argv[1], "-x") == 0) {
+    AXUIElementRef app = AXUIElementCreateApplication(atoi(argv[2]));
+    if (!app) return 1;
+    AXUIElementSetMessagingTimeout(app, 2);
+    int result = ax_extra_menu(app, argc > 3 ? atoi(argv[3]) : -1);
     CFRelease(app);
     return result;
   } else if (argc == 3 && strcmp(argv[1], "-s") == 0) {

@@ -50,7 +50,7 @@
   `widgets.bluetooth`, `widgets.memory` or `widgets.amphetamine`; `sketchybar --trigger
   app_menu_unfold MENU=<n>` unfolds a menu in the open popup of `front_app`.
 - **Helpers** (built into gitignored `bin/` in the background of every load, if changed): `menus` (`-l` lists the front app's menus,
-  `-e` the entries of one, `-p` presses an entry, `-s N|owner,name` clicks a menu or menu bar extra; since macOS 26 third-party extras
+  `-e` the entries of one, `-p` presses an entry, `-s N|owner,name` clicks a menu or menu bar extra, `-x` lists or presses the entries of an app's own extra; since macOS 26 third-party extras
   are `Control Centre,<name>` and are found by position in the other apps), the event provider
   `cpu_load`, `focus_display` (takes the focus on the bar's display while a popup is open above an empty workspace: without a window
   there macOS would not make the display active, and the popup would stay invisible), the Swift app `wifi_scan` (runs in the background, pushes Wi-Fi changes).
@@ -82,8 +82,8 @@
 | Next event (`next_event.lua`) | between Amphetamine and the load, on its calendar's color (`calendar_colors`; others blue): title (top bar only; `+1` for a further event in that time) and time left of today's next event, from 90 minutes before; yellow in the last 10; hidden otherwise | click: the calendar's popup |
 | Amphetamine (`helpers/amphetamine.sh`) | cup (dim: no session), time left of a timed session; state polled every 30 s | left: popup with session state, start (durations) / end, Amphetamine's own menu; right: toggle a session |
 | Bluetooth | state icon | popup: paired devices (click connects), power toggle, Bluetooth menu |
-| Wi-Fi | icon: slash dim when off, red when not connected; connected: accent / fg / yellow / orange by signal | left: native Wi-Fi menu; right: SSID, hostname, IP, mask, router (click copies), eduVPN's state (click disconnects, or opens the app; right click always opens it) |
-| eduVPN (`wifi.lua`) | icon beside Wi-Fi, only while the eduVPN app's VPN is connected; polled every 5 s (`scutil --nc list`) | click: the Wi-Fi popup |
+| Wi-Fi | icon: slash dim when off, red when not connected; connected: accent / fg / yellow / orange by signal | left: native Wi-Fi menu; right: SSID, hostname, IP, mask, router (click copies), eduVPN's state (click connects through the app's menu bar menu, `helpers/eduvpn_connect.sh`, or disconnects; right click opens the app) |
+| eduVPN (`wifi.lua`) | icon beside Wi-Fi, only while the eduVPN app's VPN is connected; polled every 5 s (`scutil --nc list`) | popup: disconnect, open the app |
 | Battery | charge icon and % (color by charge, Low Power Mode) | popup: remaining time, energy mode switch |
 | Calendar (`calendar.lua`, `calendar_popup.lua`) | date and time | popup: world map with day/night, local/UTC/CT clocks, today's events |
 
