@@ -91,7 +91,7 @@ done < <(git diff --cached --name-only --diff-filter=ACM -- '.config/sketchybar/
 
 # --- 7. AeroSpace config (.config/aerospace/render.sh)
 render=.config/aerospace/render.sh
-if [[ -x $render && -f .config/aerospace/aerospace.toml.in ]]; then
+if [[ "$(dirname "$0")/.." -ef . && -x $render && -f .config/aerospace/aerospace.toml.in ]]; then
     if "$render" --check; then "$render"; else fail=1; fi
 fi
 
