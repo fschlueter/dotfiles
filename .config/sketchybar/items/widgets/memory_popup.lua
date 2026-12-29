@@ -1,6 +1,7 @@
 -- Popup of the memory segment, laid out like the Memory panel in oMLX's menu bar menu (System Stats):
 -- title, used / total and %, a bar of the used parts, then a row for each part with its color.
--- It shows the values of load.lua's poll, so opening it runs no command and it always agrees with the segment.
+-- These values come from load.lua's poll, so they always agree with the segment. Below them, the programs using
+-- the most memory (helpers/memory_top.py, takes about 1 s): read once per opening, "…" until then.
 -- Unlike in oMLX the parts are load.lua's: Apps (anonymous - purgeable) in place of all active pages, which
 -- include the file cache and miss inactive app memory; and what is left is called Available, not Free.
 --   local show = require("items.widgets.memory_popup")(item)
@@ -8,9 +9,11 @@
 local colors = require("colors")
 local pixel_art = require("helpers.pixel_art")
 local popup = require("helpers.popup")
+local shorten = require("helpers.shorten")
 
 local width, inset = 230, 10 -- of the rows, and of their content from both sides
-local value_width = 90
+local value_width = 72
+local programs, name_chars = 5, 20 -- rows of the list, and what fits in one beside the value
 local bar_width, bar_height = width - 2 * inset, 9 -- pt, one art pixel each
 local swatch_size, swatch_gap = 8, 6
 local row_height = 20 -- also set on the backgrounds: turned on by their color, they would be 26 high (default.lua)
@@ -53,7 +56,7 @@ return function(item)
   item:set({ popup = { height = row_height } })
 
   local mem -- the last values
-  local usage, bar, values -- rows of the open popup
+  local usage, bar, values, top -- rows of the open popup
 
   local function fill()
     if not (p.is_open and mem) then return end
@@ -79,6 +82,17 @@ return function(item)
     })
   end
 
+  -- One function for all openings (SbarLua keeps callbacks): a late result of an earlier one is as good
+  local function show_top(out)
+    if not p.is_open then return end
+    local i = 0
+    for size, name in tostring(out):gmatch("([%d.]+)\t([^\n]+)") do
+      i = i + 1
+      if top[i] then top[i]:set({ icon = { string = shorten(name, name_chars) }, label = { string = size .. " GB" } }) end
+    end
+    if i == 0 then top[1]:set({ icon = { string = "not readable" } }) end
+  end
+
   function p.build()
     p.row("title", {
       icon = { string = "MEMORY", color = colors.accent, font = { size = 12.0 }, width = width, align = "center",
@@ -97,7 +111,13 @@ return function(item)
       values[i] = text_row(part.key, { string = part.name, color = colors.dim, font = { style = "Regular", size = 12.0 } },
         { string = "?" }, part.swatch)
     end
+    p.separator(width)
+    top = {}
+    for i = 1, programs do
+      top[i] = text_row("top." .. i, { string = "…", color = colors.dim, font = { style = "Regular", size = 12.0 } }, {})
+    end
     fill()
+    sbar.exec('/usr/bin/python3 -I "$CONFIG_DIR/helpers/memory_top.py" ' .. programs, show_top)
   end
 
   item:subscribe("mouse.clicked", p.toggle)
