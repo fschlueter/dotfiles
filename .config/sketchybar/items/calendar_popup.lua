@@ -58,7 +58,7 @@ local function render_map(done)
     end
     sbar.exec("mkdir -p '" .. cache_dir .. "' && /usr/bin/python3 '" .. config_dir
       .. "/items/calendar_worldmap.py' '" .. map_file .. "' "
-      .. string.format("%08x %08x %08x %08x", colors.dim, colors.accent, colors.black, colors.fg)
+      .. string.format("%08x %08x %08x %08x", colors.dim, colors.accent, colors.bg, colors.fg)
       .. args, done)
   end)
 end
@@ -94,7 +94,7 @@ local function row_props(extra)
       align = "left",
       padding_left = 0,
       padding_right = 0,
-      font = { family = settings.font.numbers },
+      font = { family = settings.font },
     },
     label = {
       color = colors.fg,
@@ -177,7 +177,6 @@ return function(cal)
         drawing = true,
         height = 100,
         color = colors.transparent,
-        border_width = 0,
         image = { scale = 0.5, string = map_file },
       },
     })
@@ -193,8 +192,8 @@ return function(cal)
           align = "right",
           padding_right = 40,
           font = {
-            family = settings.font.text,
-            style = settings.font.style_map["Black"],
+            family = settings.font,
+            style = "Bold",
             size = 16.0,
           },
         },
@@ -202,8 +201,8 @@ return function(cal)
           width = row_width / 2 - 20,
           align = "left",
           font = {
-            family = settings.font.numbers,
-            style = settings.font.style_map["Bold"],
+            family = settings.font,
+            style = "Bold",
             size = 18.0,
           },
         },
@@ -217,8 +216,8 @@ return function(cal)
         string = "Today",
         color = colors.accent,
         font = {
-          family = settings.font.text,
-          style = settings.font.style_map["Black"],
+          family = settings.font,
+          style = "Bold",
           size = 14.0,
         },
       },

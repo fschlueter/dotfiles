@@ -6,6 +6,7 @@ local colors = require("colors")
 local icons = require("icons")
 local popup = require("helpers.popup")
 local bar_display = require("helpers.bar_display")
+local shell = require("helpers.shell")
 
 local max_entries = 30 -- rows that fit on the built-in display together with the titles
 local title_width, shortcut_width = 270, 70
@@ -16,8 +17,6 @@ local function shorten(s, n)
   local cut = utf8.len(s) and utf8.len(s) > n and utf8.offset(s, n)
   return cut and s:sub(1, cut - 1) .. "…" or s
 end
-
-local function quote(s) return "'" .. s:gsub("'", "'\\''") .. "'" end
 
 return function(front_app)
   front_app:set({ popup = { align = "left", height = 22 } })
@@ -30,7 +29,7 @@ return function(front_app)
   -- Runs the helper's -p on the app, with its window focused again
   local function press(args)
     p.close()
-    local focus = window and "/opt/homebrew/bin/aerospace focus --window-id " .. window .. "; " or ""
+    local focus = window and shell.aerospace .. " focus --window-id " .. window .. "; " or ""
     sbar.exec(focus .. menus_bin .. " -p " .. pid .. " " .. args)
   end
 
@@ -78,7 +77,7 @@ return function(front_app)
         for _, e in ipairs(entries) do
           row("entry." .. e.index, "   " .. (e.marked and "✓ " or "  ") .. e.title,
               (e.enabled or not stays) and colors.fg or colors.dim, e.sub and icons.chevron.right or e.shortcut, function()
-            press(e.sub and id or id .. " " .. e.index .. " " .. quote(e.title))
+            press(e.sub and id or id .. " " .. e.index .. " " .. shell.quote(e.title))
           end)
         end
         if entries.more then
@@ -93,7 +92,8 @@ return function(front_app)
     asked = asked + 1
     if p.is_open then return p.close() end
     local mine = asked
-    sbar.exec(bar_display.is_focused_cmd() .. "; /opt/homebrew/bin/aerospace list-windows --focused --format 'window %{window-id}' 2>/dev/null; "
+    sbar.exec(bar_display.is_focused_cmd() .. "; " .. shell.aerospace
+      .. " list-windows --focused --format 'window %{window-id}' 2>/dev/null; "
       .. menus_bin .. " -l", function(out)
       if mine ~= asked then return end
       out = tostring(out)

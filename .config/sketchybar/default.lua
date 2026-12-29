@@ -1,15 +1,13 @@
 local settings = require("settings")
 local colors = require("colors")
 
-local layout = require("helpers.layout")
-
 -- Equivalent to the --default domain.
 sbar.default({
   updates = "when_shown",
   icon = {
     font = {
-      family = settings.font.text,
-      style = settings.font.style_map["Bold"],
+      family = settings.font,
+      style = "Bold",
       size = 14.0
     },
     color = colors.fg,
@@ -19,8 +17,8 @@ sbar.default({
   },
   label = {
     font = {
-      family = settings.font.text,
-      style = settings.font.style_map["Semibold"],
+      family = settings.font,
+      style = "Regular",
       size = 12.0
     },
     color = colors.fg,
@@ -28,6 +26,7 @@ sbar.default({
     padding_right = settings.paddings,
   },
   background = {
+    height = 26,
     corner_radius = 0,
     border_width = 0,
     border_color = colors.bg2,
@@ -50,7 +49,3 @@ sbar.default({
   padding_right = 5,
   scroll_texts = true,
 })
--- Per layout (helpers/layout.lua re-applies them on a switch)
-layout.defaults(function(left)
-  return { y_offset = 0, background = { height = left and 28 or 26 } }
-end)

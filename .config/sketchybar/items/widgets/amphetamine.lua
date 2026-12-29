@@ -138,7 +138,7 @@ local function add_row(name, art_name, label, on_click)
   local row = p.row(name, {
     icon = pixel_art.icon(png[art_name]),
     label = { string = label, color = colors.fg, padding_right = 14 },
-    background = { color = colors.transparent, height = 26, border_width = 0 },
+    background = { color = colors.transparent, height = 26 },
   })
   if on_click then
     row:subscribe("mouse.clicked", on_click)

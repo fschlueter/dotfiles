@@ -20,25 +20,25 @@
   AeroSpace's `gaps.outer.left`/`top` for it (bar thickness `bar_width`/`bar_height` in
   `settings.lua`).
   - Top: horizontal bar. Left: vertical bar (`settings.bar_width`, cells `settings.cell_width`;
-    `helpers/cell.lua` stacks icon above label). Position `left` stacks from the top, `right` from
+    `helpers/segment.lua` stacks icon above label). Position `left` stacks from the top, `right` from
     the bottom; `width` is the vertical extent. Brackets don't work here; items draw their own
     backgrounds. Popups open to the right.
   - **Live switch, no reload**: `layout.sh` triggers `layout_switch`; `helpers/layout.lua`
-    re-applies the layout defaults (`default.lua`) and the appliers each item file registers
+    re-applies the appliers each item file registers
     with `layout.on(fn(left))`; the items are the same in both layouts. An applier
     must set every property it sets for one layout also for the other; check with
     `tools/item_diff.sh`: a fresh load in a layout (`echo top > layout`, `tools/reload.sh`) and a
     switch to it (`sketchybar --trigger layout_switch LAYOUT=top`) must dump the same, apart
     from the order (items added after the load come last) and the `icon.width` / `label.width`
     of texts without a fixed width (they follow the text).
-- **Look**: flat powerline segments like the oh-my-posh prompt, in Ghostty's font (`helpers/default_font.lua`).
+- **Look**: flat powerline segments like the oh-my-posh prompt, in Ghostty's font (`settings.lua`).
   `helpers/segment.lua` draws the right side: one item per segment, its icon is the arrow, its label the text;
   a segment is quiet (`colors.strip`) or takes a color when something needs attention. Icons are Nerd Font glyphs
   (`icons.lua`). The bar is opaque, since the arrows are painted on its background color.
 - **Popups on another display**: sketchybar draws popups only on the active display, so opening one first focuses
   the bar's display (`helpers/bar_display.lua`).
 - **Colors** follow the Ghostty theme selected with `theme` (see the repo's AGENTS.md):
-  `colors.lua` maps roles (`fg`, `dim`, `accent`, alert levels, `blue`, `bg1`, `bg2`, `strip`,
+  `colors.lua` maps roles (`fg`, `dim`, `accent`, alert levels, `blue`, `bg2`, `strip`,
   `popup`) to ANSI slots. Items use roles, never hex. `theme_watch.lua` reloads on theme changes.
 - **Popups** close when the mouse leaves item and popup (`mouse.exited.global`). Their rows
   exist only while the popup is open (`helpers/popup.lua`; the spaces' window list has its own

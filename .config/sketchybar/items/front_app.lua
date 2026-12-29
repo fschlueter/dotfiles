@@ -1,48 +1,23 @@
 local colors = require("colors")
-local settings = require("settings")
 local layout = require("helpers.layout")
 local segment = require("helpers.segment")
-local app_icons = require("helpers.app_icons")
 local front_app_name = require("helpers.front_app_name")
 local app_menu = require("items.app_menu")
 
 -- The focused app, as the path in the prompt. Top: name (icon) and arrow (label); left: the app's icon in a cell.
 -- Left click: popup with the app's menus (items/app_menu.lua), right click: the native app menu.
-local front_app = sbar.add("item", "front_app", {
-  padding_left = 0,
-  padding_right = 0,
-  icon = { color = colors.bg },
-  label = {
-    string = segment.glyphs.right,
-    font = segment.glyph_font,
-    color = colors.blue,
-    padding_left = 0,
-    padding_right = 0,
-    background = { color = colors.strip, height = segment.height }, -- the spaces' color
-  },
-  background = { color = colors.blue, height = segment.height },
-  updates = true,
-})
+local front_app = segment.path("front_app", colors.blue, colors.strip, 7, 7, { updates = true }) -- strip: the spaces
 
 local current_name
 local function draw()
   local name = current_name or ""
   front_app:set({
-    icon = { string = layout.is_left() and (app_icons[name] or app_icons["Default"]) or name },
+    icon = { string = layout.is_left() and front_app_name.icon(name) or name },
   })
 end
 
 layout.on(function(left)
-  front_app:set({
-    icon = {
-      font = left and "sketchybar-app-font:Regular:16.0" or segment.text_font,
-      width = left and settings.cell_width or "dynamic",
-      align = left and "center" or "left",
-      padding_left = left and 0 or 7,
-      padding_right = left and 0 or 7,
-    },
-    label = { drawing = not left },
-  })
+  front_app:set({ icon = { font = left and "sketchybar-app-font:Regular:16.0" or segment.text_font } })
   draw()
 end)
 

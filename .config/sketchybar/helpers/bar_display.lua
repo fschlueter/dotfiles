@@ -1,4 +1,6 @@
 -- Where layout.sh auto put the bar (file `bar_display`)
+local aerospace = require("helpers.shell").aerospace
+
 local path = (os.getenv("CONFIG_DIR") or ".") .. "/bar_display"
 
 local function read()
@@ -17,21 +19,25 @@ function M.display()
   return display and display:match("^%d+$") or "main"
 end
 
+-- Shell test: is the bar's display focused?
+local function is_focused(screen)
+  return aerospace .. " list-monitors --focused --format '%{monitor-is-main}|%{monitor-name}'"
+    .. " | grep -q '" .. (screen == "built-in" and "|Built-in" or "^true") .. "'"
+end
+
 -- Shell command that prints "yes" if the bar's display is focused, else "no"
 function M.is_focused_cmd()
   local _, screen = read()
-  return "/opt/homebrew/bin/aerospace list-monitors --focused --format '%{monitor-is-main}|%{monitor-name}'"
-    .. " | grep -q '" .. (screen == "built-in" and "|Built-in" or "^true") .. "' && echo yes || echo no"
+  return is_focused(screen) .. " && echo yes || echo no"
 end
 
--- Shell command that focuses the bar's display (nothing to do if it is focused already). Needed before
--- a popup: sketchybar draws popups only on the active display (v2.24.1 src/bar.c).
+-- Shell command that focuses the bar's display if it is not focused. Needed before a popup:
+-- sketchybar draws popups only on the active display (v2.24.1 src/bar.c).
 function M.focus_cmd()
   local _, screen = read()
-  local monitor = screen == "built-in" and "built-in" or "main"
   -- after a change, wait until sketchybar has noticed it too
-  return "PATH=/opt/homebrew/bin:$PATH; before=$(aerospace list-monitors --focused); aerospace focus-monitor "
-    .. monitor .. '; [ "$before" = "$(aerospace list-monitors --focused)" ] || sleep 0.4'
+  return is_focused(screen) .. " || { " .. aerospace .. " focus-monitor "
+    .. (screen == "built-in" and "built-in" or "main") .. "; sleep 0.4; }"
 end
 
 return M

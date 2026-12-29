@@ -10,6 +10,7 @@ local icons = require("icons")
 local theme = require("helpers.theme")
 local pixel_art = require("helpers.pixel_art")
 local popup = require("helpers.popup")
+local quote = require("helpers.shell").quote
 
 local M = {}
 
@@ -150,7 +151,7 @@ local function add_entry(p, id, path, label, cmd, label_color, hidden)
   local entry = p.row("entry." .. id, {
     icon = pixel_art.icon(path),
     label = { string = label, padding_right = 10, color = label_color or colors.fg },
-    background = { color = colors.transparent, height = 26, border_width = 0 },
+    background = { color = colors.transparent, height = 26 },
     drawing = not hidden,
   })
   entry:subscribe("mouse.clicked", function(_)
@@ -167,11 +168,11 @@ local function add_themes(p)
   local header = p.row("theme_header", {
     icon = { string = icons.chevron.right, color = colors.dim, width = 44, padding_left = 14 },
     label = { string = "Theme: " .. (current_theme or "?"), padding_right = 10 },
-    background = { color = colors.transparent, height = 26, border_width = 0 },
+    background = { color = colors.transparent, height = 26 },
   })
   local rows = {}
   for i, t in ipairs(themes) do
-    local quoted = "'" .. t.name:gsub("'", "'\\''") .. "'"
+    local quoted = quote(t.name)
     rows[i] = add_entry(p, "theme_" .. i, t.path, t.name,
                         "'" .. theme.cmd .. "' " .. quoted .. " && sketchybar --reload",
                         t.name == current_theme and colors.accent or nil, true)

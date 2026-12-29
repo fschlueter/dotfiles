@@ -1,8 +1,8 @@
 local icons = require("icons")
 local colors = require("colors")
-local settings = require("settings")
 local segment = require("helpers.segment")
 local popup = require("helpers.popup")
+local quote = require("helpers.shell").quote
 
 local popup_width = 290
 
@@ -36,7 +36,7 @@ local function copy_label_to_clipboard(env)
   local label = (sbar.query(name).label or {}).value  -- no "label" when a query fails
   if not label then return end
   copying[name] = true
-  sbar.exec("printf %s '" .. label:gsub("'", "'\\''") .. "' | pbcopy")
+  sbar.exec("printf %s " .. quote(label) .. " | pbcopy")
   sbar.set(name, { label = { string = icons.clipboard, align="center" } })
   local restore = p.live(function()
     sbar.set(name, { label = { string = label, align = "right" } })
@@ -70,7 +70,7 @@ function p.build()
   p.row("header", {
     icon = {
       font = {
-        style = settings.font.style_map["Bold"]
+        style = "Bold"
       },
       string = icons.wifi.router,
     },
@@ -79,7 +79,7 @@ function p.build()
     label = {
       font = {
         size = 15,
-        style = settings.font.style_map["Bold"]
+        style = "Bold"
       },
       max_chars = 18,
       string = current_ssid ~= "" and current_ssid or "Not connected",

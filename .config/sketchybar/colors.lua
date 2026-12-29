@@ -11,11 +11,11 @@ local function with_alpha(color, alpha)
   return (color & 0x00ffffff) | (math.floor(alpha * 255.0) << 24)
 end
 
+-- Segments (helpers/segment.lua) have dark text (bg) on a color, or fg on the quiet strip
 local c
 if t then
   local s = t.slot
   c = {
-    black = t.background,
     fg = t.foreground,                    -- regular text
     dim = s[8],                           -- muted text, inactive icons
     accent = t["cursor-color"] or s[2],   -- Apple logo, front app, highlights
@@ -23,17 +23,15 @@ if t then
     green = s[2],                         -- good (battery)
     yellow = s[3],                        -- elevated load
     orange = s[11],                       -- warning
-    blue = s[4],                          -- info: graphs, rates, sliders
-    magenta = s[5],
+    blue = s[4],                          -- front app
     cyan = s[6],
     white = s[7],
     bg = t.background,
-    bg1 = s[0],                           -- item cells
-    bg2 = t["selection-background"] or s[0], -- raised cells (Apple, calendar)
+    strip = s[0],                         -- quiet segments
+    bg2 = t["selection-background"] or s[0], -- row under the mouse
   }
 else
   c = {
-    black = 0xff181819,
     fg = 0xffe2e2e3,
     dim = 0xff7f8490,
     accent = 0xfff39660,
@@ -42,18 +40,15 @@ else
     yellow = 0xffe7c664,
     orange = 0xfff39660,
     blue = 0xff76cce0,
-    magenta = 0xffb39df3,
     cyan = 0xff85d3f2,
     white = 0xffc1c2c9,
     bg = 0xff2c2e34,
-    bg1 = 0xff363944,
+    strip = 0xff363944,
     bg2 = 0xff414550,
   }
 end
 
 c.transparent = 0x00000000
--- Segments (helpers/segment.lua): dark text (c.bg) on a color, or c.fg on the quiet strip
-c.strip = c.bg1
 c.popup = { bg = c.bg, border = c.accent }
 c.with_alpha = with_alpha
 

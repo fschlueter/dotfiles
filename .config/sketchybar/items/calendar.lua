@@ -6,7 +6,7 @@ local function text()
 end
 
 -- Date and time; left bar: time above weekday and day
-segment.cap("cap.right", "right", "right", colors.cyan)
+segment.cap("right", colors.cyan)
 local first = text()
 local cal = segment.add("calendar", {
   color = colors.cyan, fg = colors.bg, align = "right",

@@ -12,10 +12,10 @@ local layout = require("helpers.layout")
 local bar_display = require("helpers.bar_display")
 local segment = require("helpers.segment")
 local pixel_art = require("helpers.pixel_art")
-local app_icons = require("helpers.app_icons")
-local app_name = require("helpers.front_app_name").name
+local front_app_name = require("helpers.front_app_name")
+local app_name, app_icon = front_app_name.name, front_app_name.icon
 
-local aerospace = "/opt/homebrew/bin/aerospace"
+local aerospace = require("helpers.shell").aerospace
 local max_apps = 6  -- app icons per workspace; left: 2 (what fits the box), set by the applier
 
 sbar.add("event", "aerospace_workspace_change")
@@ -141,7 +141,7 @@ local function open_popup(space, current)
         label = {
           string = ws,
           color = ws == current and colors.accent or colors.dim,
-          font = { style = settings.font.style_map["Bold"], size = 11.0 },
+          font = { style = "Bold", size = 11.0 },
           padding_left = 6,
         },
       })
@@ -149,7 +149,7 @@ local function open_popup(space, current)
         local r = row({
           position = pos,
           icon = {
-            string = app_icons[app_name(w.app, w.title)] or app_icons["Default"],
+            string = app_icon(app_name(w.app, w.title)),
             font = "sketchybar-app-font:Regular:12.0",
             color = colors.fg,
             padding_left = 12,
@@ -301,7 +301,7 @@ local function update(env)
             seen[name][app] = true
             s.n = s.n + 1
             if s.n <= max_apps then
-              s.apps = s.apps .. (app_icons[app] or app_icons["Default"])
+              s.apps = s.apps .. app_icon(app)
             end
           end
         end

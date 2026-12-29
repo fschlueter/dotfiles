@@ -81,8 +81,6 @@ return function(anchor)
         drawing = true,
         height = 1,
         color = colors.dim,
-        border_width = 0,
-        corner_radius = 0,
       },
     })
   end

@@ -9,13 +9,14 @@ local colors = require("colors")
 local settings = require("settings")
 local segment = require("helpers.segment")
 local popup = require("helpers.popup")
+local quote = require("helpers.shell").quote
 
 local popup_width = 250
 local max_devices = 16
 local shown_devices = 5 -- the rest behind "More devices"
 local blueutil = "/opt/homebrew/bin/blueutil"
 
-local nerd_font = { family = settings.font.text, style = "Regular", size = 16.0 }
+local nerd_font = { family = settings.font, style = "Regular", size = 16.0 }
 local glyphs = {
   on = "󰂯", off = "󰂲", connected = "󰂱",
   Headphones = "󰋋", Headset = "󰋎", Keyboard = "󰌌", Mouse = "󰍽",
@@ -53,10 +54,6 @@ local function save_last_used()
   if not f then return end
   for addr, t in pairs(last_used) do f:write(addr, "\t", t, "\n") end
   f:close()
-end
-
-local function sh_quote(s)
-  return "'" .. s:gsub("'", "'\\''") .. "'"
 end
 
 -- Parses the text output of `system_profiler SPBluetoothDataType`: "State: On|Off", then
@@ -167,7 +164,7 @@ local function run_then_refresh(cmd)
   sbar.exec(cmd .. " 2>&1", function(out)
     out = tostring(out):gsub("%s+$", "")
     if out ~= "" then
-      sbar.exec("osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title \"Bluetooth\"' -e 'end run' " .. sh_quote(out))
+      sbar.exec("osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title \"Bluetooth\"' -e 'end run' " .. quote(out))
     end
     refresh()
     sbar.delay(3, refresh)
@@ -182,7 +179,7 @@ function p.build()
     align = "center",
     label = {
       string = "Bluetooth",
-      font = { size = 15, style = settings.font.style_map["Bold"] },
+      font = { size = 15, style = "Bold" },
     },
     background = { height = 2, color = colors.dim, y_offset = -15 },
   })
@@ -195,7 +192,7 @@ function p.build()
     row:subscribe("mouse.clicked", function()
       local d = devices[i]
       if not d or not d.address then return end
-      run_then_refresh(blueutil .. (d.connected and " --disconnect " or " --connect ") .. sh_quote(d.address))
+      run_then_refresh(blueutil .. (d.connected and " --disconnect " or " --connect ") .. quote(d.address))
     end)
     rows.devices[i] = row
   end

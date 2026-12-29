@@ -1,6 +1,8 @@
 -- Pixel art for popup rows: character grids written as PNGs in the theme's
 -- colors (at every bar load, so theme changes recolor them), drawn by
 -- sketchybar without smoothing at scale 1.5 (one art pixel = 3 device pixels).
+local colors = require("colors")
+
 local M = {}
 
 M.dir = os.getenv("HOME") .. "/.cache/sketchybar/art"
@@ -80,15 +82,12 @@ function M.write_arrow(path, height, color, thin)
     local edge = w * (1 - math.abs((2 * y - 1) / h - 1)) -- right end of the arrow in this row
     local cover = math.min(1, edge - x + 1)
     if thin then cover = math.min(cover, x - edge + line) end
-    cover = math.max(0, cover)
-    return (color & 0x00ffffff) | (math.floor(cover * 255 + 0.5) << 24)
+    return colors.with_alpha(color, math.max(0, cover))
   end)
 end
 
-M.size = 18 -- pt: 12 px art at scale 1.5
-
 -- Icon properties showing the PNG at `path` in a popup row; the gap to the
--- label is width - padding_left - M.size.
+-- label is width - padding_left - 18 pt (12 px art at scale 1.5).
 function M.icon(path)
   return {
     string = "",

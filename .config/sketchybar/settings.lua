@@ -26,7 +26,8 @@ return {
   -- Left layout: cells are this much narrower than the bar.
   bar_width = bar_width,
   cell_width = bar_width - 2 * cell_background_inset,
-  cell_background_height = 28,
 
-  font = require("helpers.default_font"),
+  -- One monospaced Nerd Font for everything, as in Ghostty; it holds the icons and the powerline glyphs too.
+  -- Its only weights are Regular and Bold. App icons use sketchybar-app-font.
+  font = "MesloLGS Nerd Font",
 }

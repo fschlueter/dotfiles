@@ -6,7 +6,8 @@
 -- gives no front_app_switched.
 sbar.add("event", "front_window_changed")
 
-local aerospace = "/opt/homebrew/bin/aerospace"
+local app_icons = require("helpers.app_icons")
+local aerospace = require("helpers.shell").aerospace
 
 local M = {}
 
@@ -14,6 +15,9 @@ function M.name(app, title)
   if app ~= "Ghostty" or not title then return app end
   return title:match("^herdr:") and "Herdr" or title:match("^Yazi:") and "Yazi" or app
 end
+
+-- The app-font glyph for a name
+function M.icon(name) return app_icons[name] or app_icons["Default"] end
 
 -- Calls cb(name) for the focused window of app (front_app_switched's INFO)
 function M.focused(app, cb)

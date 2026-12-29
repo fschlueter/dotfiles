@@ -28,7 +28,6 @@ local row_background = {
   drawing = true,
   height = 26,
   color = colors.transparent,
-  border_width = 0,
 }
 
 -- Energy mode on battery (pmset powermode). Setting it needs root; a sudoers
