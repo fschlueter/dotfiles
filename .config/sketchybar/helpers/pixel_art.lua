@@ -86,12 +86,11 @@ function M.write_arrow(path, height, color, thin)
   end)
 end
 
--- Writes the top edge of a vertical bar's cell, w x h pt (draw it at scale 0.5): color fills the area above the
--- shape, which is depth pt high; the rest is transparent. thin: only the shape's outline; below: the area
--- below the shape instead.
+-- Writes the top edge of a vertical bar's cell, w x depth pt (draw it at scale 0.5): color fills the area above
+-- the shape, the rest is transparent. thin: only the shape's outline.
 -- Shapes: "down" (an arrow) and "bottom" (a round end); "up" and "top" leave out the same, turned upside down.
-function M.write_edge(path, w, h, depth, shape, color, thin, below)
-  w, h, depth = 2 * w, 2 * h, 2 * depth
+function M.write_edge(path, w, depth, shape, color, thin)
+  w, depth = 2 * w, 2 * depth
   local round, inverse = shape == "bottom" or shape == "top", shape == "up" or shape == "top"
   local function edge(x)
     local from_middle = math.abs(x - 0.5 - w / 2)
@@ -102,13 +101,12 @@ function M.write_edge(path, w, h, depth, shape, color, thin, below)
     end
     return inverse and depth - y or y
   end
-  return write(path, w, h, function(x, y)
+  return write(path, w, depth, function(x, y)
     local bottom = edge(x)
     if thin then bottom = 2.5 + bottom * (1 - 3 / depth) end -- keeps the line inside the cell
     local cover = bottom - y + 1
     if thin then cover = math.min(cover, y - bottom + 2.5) end
-    cover = math.max(0, math.min(1, cover))
-    return colors.with_alpha(color, below and 1 - cover or cover)
+    return colors.with_alpha(color, math.max(0, math.min(1, cover)))
   end)
 end
 

@@ -19,7 +19,7 @@ end
 local cpu = segment.add("widgets.cpu", { lines = { icons.load.cpu, "?" } })
 local gpu = segment.add("widgets.gpu", { hidden = true })
 local memory = segment.add("widgets.memory", { lines = { icons.load.memory, "?" } })
-local network = segment.add("widgets.network", { lines = { "↓?", "↑?" }, line_size = 10.0, props = { update_freq = interval } })
+local network = segment.add("widgets.network", { lines = { "↓?", "↑?" }, line_size = 10.0, lift = 3, props = { update_freq = interval } })
 
 cpu.item:subscribe("cpu_update", function(env)
   local load = tonumber(env.total_load) or 0

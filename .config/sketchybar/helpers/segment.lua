@@ -5,6 +5,7 @@
 --     color  background (default colors.strip: a quiet segment); fg: text color (default colors.fg)
 --     lines  one or two texts, below each other on the left bar; line_size: font size of the first of
 --            two (default 14, for an icon)
+--     lift   moves the texts up on the left bar (pt)
 --     text   the top bar's text (default: the lines joined by a space); alone, it is the only line too
 --     align  of the popup on the top bar (default center); props: further item properties
 --   s.item             the sketchybar item
@@ -36,21 +37,19 @@ M.cell_offset = -M.arrow_depth / 2
 local cap_depth = 12
 
 -- Left bar: background properties of a cell with an image at its top edge, in the color above it. shape: see
--- pixel_art.write_edge; between equal colors the arrow is only a line. Below a transparent color the image is
--- the cell itself, cut off at the shape.
+-- pixel_art.write_edge; between equal colors the arrow is only a line.
 local written = {}
 function M.edge(shape, height, color, above, depth)
   depth = depth or M.arrow_depth
-  local thin, cut = above == color, above == colors.transparent
-  local paint = thin and colors.dim or cut and color or above
-  local image_height = cut and height or depth
-  local name = string.format("edge_%s_%d_%08x%s.png", shape, image_height, paint, thin and "_thin" or cut and "_cut" or "")
+  local thin = above == color
+  local paint = thin and colors.dim or above
+  local name = string.format("edge_%s_%d_%08x%s.png", shape, depth, paint, thin and "_thin" or "")
   local path = pixel_art.dir .. "/" .. name
   if not written[name] then
-    written[name] = pixel_art.write_edge(path, settings.cell_width, image_height, depth, shape, paint, thin, cut)
+    written[name] = pixel_art.write_edge(path, settings.cell_width, depth, shape, paint, thin)
   end
-  return { color = cut and colors.transparent or color, height = height,
-           image = { drawing = true, string = path, scale = 0.5, y_offset = (height - image_height) // 2 } }
+  return { color = color, height = height,
+           image = { drawing = true, string = path, scale = 0.5, y_offset = (height - depth) // 2 } }
 end
 
 -- Color of the next visible segment to the left (left bar: above), or the bar's
@@ -58,25 +57,26 @@ local function neighbour(i)
   for j = i + 1, #segments do
     if not segments[j].hidden then return segments[j].color end
   end
-  return layout.is_left() and colors.transparent or colors.bg
+  return colors.bg
 end
 
 -- The properties of a form: "top" (top bar), "one" or "two" lines (left bar)
 local function structure(s, form)
   -- vertical bar: "right" aligns the popup's bottom with the item's, so it grows upwards
   local props = { popup = { align = form == "top" and s.align or "right" } }
+  local offset = M.cell_offset + s.lift
   if form == "two" then
     -- One column, the icon above the label: sketchybar places the label right of the icon, so icon.width = 0
     -- and padding_left = column width move the icon's centre onto the label's.
     props.icon = { drawing = true, width = 0, align = "center", padding_left = settings.cell_width, padding_right = 0,
-                   y_offset = M.cell_offset + 7, font = { family = settings.font, style = "Bold", size = s.line_size },
+                   y_offset = offset + 7, font = { family = settings.font, style = "Bold", size = s.line_size },
                    background = { drawing = false } }
     props.label = { width = settings.cell_width, align = "center", padding_left = 0, padding_right = 0,
-                    y_offset = M.cell_offset - 7, font = { family = settings.font, style = "Bold", size = 10.0 } }
+                    y_offset = offset - 7, font = { family = settings.font, style = "Bold", size = 10.0 } }
   elseif form == "one" then
     props.icon = { drawing = false }
     props.label = { width = settings.cell_width, align = "center", padding_left = 0, padding_right = 0,
-                    y_offset = M.cell_offset, font = { family = settings.font, style = "Bold", size = 14.0 } }
+                    y_offset = offset, font = { family = settings.font, style = "Bold", size = 14.0 } }
   else
     props.icon = { drawing = true, width = "dynamic", align = "left", padding_left = 0, padding_right = -2,
                    y_offset = 0, font = M.glyph_font, background = { drawing = true, height = M.height } }
@@ -129,7 +129,7 @@ end
 function M.add(name, opts)
   local s = {
     color = opts.color or colors.strip, fg = opts.fg or colors.fg, text = "", lines = { "" },
-    line_size = opts.line_size or 14.0, hidden = opts.hidden or false, align = opts.align or "center",
+    line_size = opts.line_size or 14.0, lift = opts.lift or 0, hidden = opts.hidden or false, align = opts.align or "center",
   }
   set_text(s, opts)
   s.item = sbar.add("item", name, layout.merge({
@@ -216,8 +216,8 @@ function M.cap(side, color)
   if side == "left" then cap:set({ icon = { padding_right = -2 } }) end
   layout.on(function(left)
     if not left then return end
-    cap:set({ background = side == "left" and M.edge("top", cap_depth, color, colors.transparent, cap_depth)
-      or M.edge("bottom", cap_depth, colors.transparent, color, cap_depth) })
+    cap:set({ background = side == "left" and M.edge("top", cap_depth, color, colors.bg, cap_depth)
+      or M.edge("bottom", cap_depth, colors.bg, color, cap_depth) })
   end)
 end
 

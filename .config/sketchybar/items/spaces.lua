@@ -72,15 +72,13 @@ local function props(name)
   }
 end
 
--- Layout part of a workspace item's properties (draw() sets the icon's padding_left)
+-- Layout part of a workspace item's properties (draw() sets the icon's padding_left and, on the left bar, both widths)
 local function layout_props(left)
   if left then
     -- one row across the cell: name, then the app icons
-    local name_width = 12
     return {
-      icon = { width = name_width, align = "center", padding_right = 0, y_offset = segment.cell_offset },
+      icon = { align = "center", padding_right = 0, y_offset = segment.cell_offset },
       label = {
-        width = settings.cell_width - name_width,
         align = "center",
         padding_left = 0,
         padding_right = 0,
@@ -216,14 +214,18 @@ local function draw()
       else
         local arrow = not left and prev and (prev == color and arrows.thin or arrows[prev]) or nil
         local text = s.focused and colors.bg or (s.visible and colors.fg or colors.dim)
+        -- left bar: the name moves aside for a second app icon
+        local name_width = left and (#s.icons > 1 and 14 or 19) or "dynamic"
         space:set({
           drawing = true,
           icon = {
             color = text,
+            width = name_width,
             padding_left = left and 0 or 7 + (arrow and arrow_width or 0),
             background = { drawing = arrow ~= nil, image = { string = arrow, drawing = arrow ~= nil } },
           },
-          label = { string = apps, drawing = apps ~= "", color = text },
+          label = { string = apps, drawing = apps ~= "", color = text,
+                    width = left and settings.cell_width - name_width or "dynamic" },
           background = left and segment.edge("down", segment.cell_height, color, prev) or { color = color },
         })
       end
@@ -239,7 +241,7 @@ local function draw()
     sent[strip_end] = ends
     segment.set_after_path(first)
     strip_end:set({ icon = { color = prev } })
-    if left then strip_end:set({ background = segment.edge("down", segment.arrow_depth, colors.transparent, prev) }) end
+    if left then strip_end:set({ background = segment.edge("down", segment.arrow_depth, colors.bg, prev) }) end
   end
 end
 

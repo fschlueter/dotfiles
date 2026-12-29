@@ -11,7 +11,7 @@ end
 
 -- Left layout; layout.sh reads both for the window gap
 local cell_width = 40
-local cell_margin = 8 -- between the screen edge and the cells
+local cell_margin = 8 -- on both sides of the cells
 
 return {
   layout = read_layout(),
@@ -24,7 +24,7 @@ return {
   -- Left layout: the cells start this far below the screen's top edge, so the auto-hidden
   -- macOS menu bar doesn't cover it when it unfolds (bar.lua)
   menu_bar_height = 30,
-  -- Left layout: the cells are centred in the (invisible) bar
+  -- Left layout: the cells are centred in the bar
   bar_width = cell_width + 2 * cell_margin,
   cell_width = cell_width,
   cell_margin = cell_margin,

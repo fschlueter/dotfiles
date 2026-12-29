@@ -10,7 +10,7 @@ segment.cap("right", colors.cyan)
 local first = text()
 local cal = segment.add("calendar", {
   color = colors.cyan, fg = colors.bg, align = "right",
-  text = first.text, lines = first.lines, line_size = 11.5,
+  text = first.text, lines = first.lines, line_size = 11.5, lift = -3,
   props = { update_freq = 30 },
 })
 
