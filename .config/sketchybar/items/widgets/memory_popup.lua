@@ -4,7 +4,7 @@
 -- Unlike in oMLX the parts are load.lua's: App (anonymous - purgeable) in place of all active pages, which
 -- include the file cache and miss inactive app memory; and what is left is called Available, not Free.
 --   local show = require("items.widgets.memory_popup")(item)
---   show(mem)   mem: bytes { wired, app, compressed, available, total }; redraws the popup if it is open
+--   show(mem)   mem: bytes { wired, app, compressed, used, available, total }; redraws the popup if it is open
 local colors = require("colors")
 local pixel_art = require("helpers.pixel_art")
 local popup = require("helpers.popup")
@@ -13,6 +13,7 @@ local width, inset = 230, 10 -- of the rows, and of their content from both side
 local value_width = 90
 local bar_width, bar_height = width - 2 * inset, 9 -- pt, one art pixel each
 local swatch_size, swatch_gap = 8, 6
+local row_height = 20 -- also set on the backgrounds: turned on by their color, they would be 26 high (default.lua)
 
 -- In the bar's order; the last one is its empty rest
 local parts = {
@@ -49,17 +50,16 @@ local function gb(bytes) return string.format("%.1f", bytes / 2^30) end
 
 return function(item)
   local p = popup(item)
-  item:set({ popup = { height = 20 } })
+  item:set({ popup = { height = row_height } })
 
   local mem -- the last values
   local usage, bar, values -- rows of the open popup
 
   local function fill()
     if not (p.is_open and mem) then return end
-    local used = mem.total - mem.available
     usage:set({
-      icon = { string = string.format("%s / %.0f GB", gb(used), mem.total / 2^30) },
-      label = { string = string.format("%.0f%%", used * 100 / mem.total) },
+      icon = { string = string.format("%s / %.0f GB", gb(mem.used), mem.total / 2^30) },
+      label = { string = string.format("%.0f%%", mem.used * 100 / mem.total) },
     })
     write_bar(mem)
     bar:set({ background = { image = { string = bar_file } } })
@@ -75,7 +75,7 @@ return function(item)
     return p.row(id, {
       icon = left,
       label = right,
-      background = swatch and { color = colors.transparent, image = { string = swatch, padding_left = inset } },
+      background = swatch and { color = colors.transparent, height = row_height, image = { string = swatch, padding_left = inset } },
     })
   end
 
@@ -90,7 +90,7 @@ return function(item)
       width = width,
       icon = { drawing = false },
       label = { drawing = false },
-      background = { color = colors.transparent, image = { padding_left = inset } },
+      background = { color = colors.transparent, height = row_height, image = { padding_left = inset } },
     })
     values = {}
     for i, part in ipairs(parts) do

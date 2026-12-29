@@ -42,7 +42,7 @@
 - **Popups on another display**: sketchybar draws popups only on the active display, so opening one first focuses
   the bar's display (`helpers/bar_display.lua`).
 - **Colors** follow the Ghostty theme selected with `theme` (see the repo's AGENTS.md):
-  `colors.lua` maps roles (`fg`, `dim`, `accent`, alert levels, `blue`, `bg2`, `strip`,
+  `colors.lua` maps roles (`fg`, `dim`, `accent`, alert levels, `blue`, `magenta`, `cyan`, `bg2`, `strip`,
   `popup`) to ANSI slots. Items use roles, never hex. `theme_watch.lua` reloads on theme changes.
 - **Popups** close when the mouse leaves item and popup (`mouse.exited.global`). Their rows
   exist only while the popup is open (`helpers/popup.lua`). From the shell: `sketchybar --trigger popup_toggle ITEM=<item>` toggles the

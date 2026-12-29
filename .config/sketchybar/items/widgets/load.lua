@@ -51,9 +51,9 @@ local function show(out)
   local wired, app, compressed, total = out:match("mem (%d+) (%d+) (%d+) (%d+)")
   if wired then
     local mem = { wired = tonumber(wired), app = tonumber(app), compressed = tonumber(compressed), total = tonumber(total) }
-    local used = mem.wired + mem.app + mem.compressed
-    mem.available = mem.total - used
-    local color, fg = level(used * 100 // mem.total, { 60, 75, 90 })
+    mem.used = mem.wired + mem.app + mem.compressed
+    mem.available = mem.total - mem.used
+    local color, fg = level(mem.used * 100 // mem.total, { 60, 75, 90 })
     memory.update({ lines = { icons.load.memory, string.format("%.0fG", mem.available / 2^30) }, color = color, fg = fg })
     show_memory(mem)
   end
