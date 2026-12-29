@@ -20,9 +20,10 @@
 
 _dotfiles_env="${DOTFILES_ENV_DIR:-$HOME/.env}"  # install.sh points this at the repo
 _h="${DOTFILES_HOST-}"
-[[ -z $_h && -r "$HOME/.config/dotfiles/host" ]] && read -r _h < "$HOME/.config/dotfiles/host"
-[[ -z $_h ]] && _h="$(hostname -f 2>/dev/null)"
-[[ -z $_h ]] && _h="$(hostname -s 2>/dev/null)"
+# || true: install.sh runs with set -e. read returns 1 without a final newline, hostname -f if the name does not resolve.
+if [[ -z $_h && -r "$HOME/.config/dotfiles/host" ]]; then read -r _h < "$HOME/.config/dotfiles/host" || true; fi
+if [[ -z $_h ]]; then _h="$(hostname -f 2>/dev/null)" || true; fi
+if [[ -z $_h ]]; then _h="$(hostname -s 2>/dev/null)" || true; fi
 _h="${_h//\//_}"  # hostnames come from outside: keep the lookup inside hosts/
 
 case "$OSTYPE" in
