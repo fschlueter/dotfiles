@@ -44,7 +44,7 @@
 - **Colors** follow the Ghostty theme selected with `theme` (see the repo's AGENTS.md):
   `colors.lua` maps roles (`fg`, `dim`, `accent`, alert levels, `blue`, `magenta`, `cyan`, `bg2`, `strip`,
   `popup`) to ANSI slots. Items use roles, never hex. `theme_watch.lua` reloads on theme changes.
-- **Popups** close when the mouse leaves item and popup (`mouse.exited.global`). Their rows
+- **Popups** close when the mouse leaves item and popup (`mouse.exited.global`) or another display becomes the active one. Their rows
   exist only while the popup is open (`helpers/popup.lua`). From the shell: `sketchybar --trigger popup_toggle ITEM=<item>` toggles the
   popup of `apple`, `front_app`, `spaces.<name>`, `calendar`, `widgets.battery`, `widgets.wifi`,
   `widgets.bluetooth`, `widgets.memory` or `widgets.amphetamine`; `sketchybar --trigger

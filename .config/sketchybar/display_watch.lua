@@ -9,7 +9,8 @@ local check = dir .. "display_check.sh'"
 local watcher = sbar.add("item", "display_watch", { drawing = false, updates = true })
 local log = require("wake_log")
 local gen = 0
-watcher:subscribe("display_change", function(_)
+watcher:subscribe("display_change", function(env)
+  require("helpers.bar_display").active_changed(env.INFO)
   log("display_watch: layout.sh auto")
   sbar.exec(cmd, function()
     log("display_watch: layout.sh done")
