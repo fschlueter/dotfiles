@@ -17,6 +17,13 @@ function M.display()
   return display and display:match("^%d+$") or "main"
 end
 
+-- Shell command that prints "yes" if the bar's display is focused, else "no"
+function M.is_focused_cmd()
+  local _, screen = read()
+  return "/opt/homebrew/bin/aerospace list-monitors --focused --format '%{monitor-is-main}|%{monitor-name}'"
+    .. " | grep -q '" .. (screen == "built-in" and "|Built-in" or "^true") .. "' && echo yes || echo no"
+end
+
 -- Shell command that focuses the bar's display (nothing to do if it is focused already). Needed before
 -- a popup: sketchybar draws popups only on the active display (v2.24.1 src/bar.c).
 function M.focus_cmd()

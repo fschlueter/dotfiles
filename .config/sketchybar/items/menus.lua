@@ -1,6 +1,7 @@
 local colors = require("colors")
 local settings = require("settings")
 local layout = require("helpers.layout")
+local bar_display = require("helpers.bar_display")
 
 -- Top layout only: the front app's menu row, right of the front app's name while shown
 -- (left click on front_app: event swap_menus_and_spaces, items/front_app.lua); the left bar
@@ -70,7 +71,8 @@ local function row_start()
   local app = sbar.query("front_app")
   app_pad = app_pad or app.geometry.padding_right
   for _, rect in pairs(app.bounding_rects or {}) do
-    return rect.origin[1] + rect.size[1] + app_pad
+    -- a display the bar was on before keeps a window parked at -9999
+    if rect.origin[1] > -9999 then return rect.origin[1] + rect.size[1] + app_pad end
   end
 end
 
@@ -81,11 +83,15 @@ local menus_gen = 0  -- bumped per update and on hide: a late `menus -L` result 
 local function update_menus()
   menus_gen = menus_gen + 1
   local gen = menus_gen
-  sbar.exec("$CONFIG_DIR/helpers/menus/bin/menus -L", function(menus)
+  sbar.exec(bar_display.is_focused_cmd() .. "; $CONFIG_DIR/helpers/menus/bin/menus -L", function(out)
     if gen ~= menus_gen then return end
+    local here, menus = tostring(out):match("^(%a+)\n(.*)$")
+    if not here then return end
     sbar.set(pattern, { drawing = false })
     menu_padding:set({ drawing = true })
+    -- on another display the menus open there, so their positions mean nothing here
     local cursor = row_start()
+    if here ~= "yes" then cursor = nil end
     local first = true
     local id = 1
     for line in string.gmatch(menus, '[^\r\n]+') do
