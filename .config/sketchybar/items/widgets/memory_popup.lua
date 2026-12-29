@@ -1,7 +1,8 @@
 -- Popup of the memory segment, laid out like the Memory panel in oMLX's menu bar menu (System Stats):
 -- title, used / total and %, a bar of the used parts, then a row for each part with its color.
 -- These values come from load.lua's poll, so they always agree with the segment. Below them, the programs using
--- the most memory (helpers/memory_top.py, takes about 1 s): read once per opening, "…" until then.
+-- the most memory (helpers/memory_top.py, takes about 1 s): read at load and once per opening, which shows the last
+-- list until the new one is there.
 -- Unlike in oMLX the parts are load.lua's: Apps (anonymous - purgeable) in place of all active pages, which
 -- include the file cache and miss inactive app memory; and what is left is called Available, not Free.
 --   local show = require("items.widgets.memory_popup")(item)
@@ -14,6 +15,7 @@ local shorten = require("helpers.shorten")
 local width, inset = 230, 10 -- of the rows, and of their content from both sides
 local value_width = 72
 local programs, name_chars = 5, 20 -- rows of the list, and what fits in one beside the value
+local list_programs = '/usr/bin/python3 -I "$CONFIG_DIR/helpers/memory_top.py" ' .. programs
 local bar_width, bar_height = width - 2 * inset, 9 -- pt, one art pixel each
 local swatch_size, swatch_gap = 8, 6
 local row_height = 20 -- also set on the backgrounds: turned on by their color, they would be 26 high (default.lua)
@@ -82,16 +84,23 @@ return function(item)
     })
   end
 
-  -- One function for all openings (SbarLua keeps callbacks): a late result of an earlier one is as good
-  local function show_top(out)
-    if not p.is_open then return end
-    local i = 0
-    for size, name in tostring(out):gmatch("([%d.]+)\t([^\n]+)") do
-      i = i + 1
-      if top[i] then top[i]:set({ icon = { string = shorten(name, name_chars) }, label = { string = size .. " GB" } }) end
+  local used -- the last list: { GB, name } each
+  local function draw_top()
+    if not (p.is_open and used) then return end
+    for i, program in ipairs(used) do
+      top[i]:set({ icon = { string = shorten(program[2], name_chars) }, label = { string = program[1] .. " GB" } })
     end
-    if i == 0 then top[1]:set({ icon = { string = "not readable" } }) end
+    if not used[1] then top[1]:set({ icon = { string = "not readable" } }) end
   end
+
+  -- One function for all readings (SbarLua keeps callbacks)
+  local function read_top(out)
+    local new = {}
+    for size, name in tostring(out):gmatch("([%d.]+)\t([^\n]+)") do new[#new + 1] = { size, name } end
+    if new[1] or not used then used = new end -- a failed reading keeps the last list
+    draw_top()
+  end
+  sbar.exec(list_programs, read_top)
 
   function p.build()
     p.row("title", {
@@ -117,7 +126,8 @@ return function(item)
       top[i] = text_row("top." .. i, { string = "…", color = colors.dim, font = { style = "Regular", size = 12.0 } }, {})
     end
     fill()
-    sbar.exec('/usr/bin/python3 -I "$CONFIG_DIR/helpers/memory_top.py" ' .. programs, show_top)
+    draw_top()
+    sbar.exec(list_programs, read_top)
   end
 
   item:subscribe("mouse.clicked", p.toggle)
