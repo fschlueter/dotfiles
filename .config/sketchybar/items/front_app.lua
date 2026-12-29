@@ -39,6 +39,7 @@ local function update()
 end
 
 front_app:subscribe("front_app_switched", function(env)
+  if env.INFO == "focus_display" then return end -- helpers/bar_display.lua
   current_app = env.INFO
   update()
 end)

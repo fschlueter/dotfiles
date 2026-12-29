@@ -52,7 +52,8 @@
 - **Helpers** (built into gitignored `bin/` in the background of every load, if changed): `menus` (`-l` lists the front app's menus,
   `-e` the entries of one, `-p` presses an entry, `-s N|owner,name` clicks a menu or menu bar extra; since macOS 26 third-party extras
   are `Control Centre,<name>` and are found by position in the other apps), the event provider
-  `cpu_load`, the Swift app `wifi_scan` (runs in the background, pushes Wi-Fi changes).
+  `cpu_load`, `focus_display` (takes the focus on the bar's display while a popup is open above an empty workspace: without a window
+  there macOS would not make the display active, and the popup would stay invisible), the Swift app `wifi_scan` (runs in the background, pushes Wi-Fi changes).
 - `sketchybar …` and `tools/{barshot,reload,item_diff,item_geom}.sh` are sandbox-excluded in Claude's
   settings: run them bare (one call, no chain), spelled `~/.config/sketchybar/tools/<name>.sh`
   (another path runs sandboxed, where `sketchybar` calls fail silently). The other helpers need

@@ -24,11 +24,13 @@ function M.is_builtin()
   return screen == "built-in"
 end
 
--- Shell test: is the bar's display focused?
-local function is_focused(screen)
-  return aerospace .. " list-monitors --focused --format '%{monitor-is-main}|%{monitor-name}'"
+-- Shell test: does this aerospace command list the bar's display?
+local function lists_bar(command, screen)
+  return aerospace .. command .. " --format '%{monitor-is-main}|%{monitor-name}'"
     .. " | grep -q '" .. (screen == "built-in" and "|Built-in" or "^true") .. "'"
 end
+
+local function is_focused(screen) return lists_bar(" list-monitors --focused", screen) end
 
 -- Shell command that prints "yes" if the bar's display is focused, else "no"
 function M.is_focused_cmd()
@@ -37,12 +39,17 @@ function M.is_focused_cmd()
 end
 
 -- Shell command that focuses the bar's display if it is not focused. Needed before a popup:
--- sketchybar draws popups only on the active display (v2.24.1 src/bar.c).
+-- sketchybar draws popups only on the active display (v2.24.1 src/bar.c). Without a window there, macOS keeps the
+-- old one active: then helpers/focus_display takes the focus until release_cmd.
 function M.focus_cmd()
   local _, screen = read()
+  local name = screen == "built-in" and "built-in" or "main"
   -- after a change, wait until sketchybar has noticed it too
-  return is_focused(screen) .. " || { " .. aerospace .. " focus-monitor "
-    .. (screen == "built-in" and "built-in" or "main") .. "; sleep 0.4; }"
+  return "if " .. lists_bar(" list-windows --workspace visible", screen) .. "; then "
+    .. is_focused(screen) .. " || { " .. aerospace .. " focus-monitor " .. name .. "; sleep 0.4; }; "
+    .. "else $CONFIG_DIR/helpers/focus_display/bin/focus_display " .. name .. " >/dev/null 2>&1 & sleep 0.4; fi"
 end
+
+M.release_cmd = "pkill -x focus_display"
 
 return M

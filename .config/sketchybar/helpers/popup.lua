@@ -47,6 +47,7 @@ return function(anchor)
     if not p.is_open then return end
     p.is_open = false
     anchor:set({ popup = { drawing = false } })
+    sbar.exec(bar_display.release_cmd)
     sbar.remove(pattern)
   end
 
