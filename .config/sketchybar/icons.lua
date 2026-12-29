@@ -13,7 +13,7 @@ return {
   wifi = { connected = "\u{F05A9}", disconnected = "\u{F05AA}", router = "\u{F0469}" },
   coffee = { on = "\u{F0176}", off = "\u{F06CA}" },
   load = { cpu = "\u{F061A}", gpu = "\u{F0379}", memory = "\u{F035B}" },
-  agent = "\u{F06A9}",
+  agent = { blocked = "\u{F169F}", done = "\u{F1719}", working = "\u{F06A9}" }, -- robots
   event = "\u{F00F0}",
   chevron = { down = "\u{F078}", right = "\u{F054}" },
 }

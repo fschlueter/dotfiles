@@ -6,12 +6,14 @@ local segment = require("helpers.segment")
 local shorten = require("helpers.shorten")
 
 local ahead, soon, after = 90, 10, 5 -- minutes
-local max_title = 12 -- characters: the top bar's right side ends at the notch
+local max_title = 16 -- characters: the top bar's right side ends at the notch
 local query_interval = 5 * 60
 local command = "/opt/homebrew/bin/icalBuddy -n -nc -ea -b '' -iep datetime,title -po datetime,title"
   .. " -ps '| ~~ |' -tf '%H:%M' eventsToday 2>/dev/null"
 
-local seg = segment.add("widgets.next_event", { hidden = true, props = { update_freq = 30, updates = true } })
+local seg = segment.pill("next_event", "right", {
+  { "next_event", { hidden = true, props = { update_freq = 30, updates = true } } },
+})[1]
 local events = {} -- { minute of the day, title }, in order
 local queried = 0
 

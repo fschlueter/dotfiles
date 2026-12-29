@@ -1,6 +1,6 @@
--- Coding agents in herdr, by what they need: number of those that ask something (red), else of those that
--- have just finished (green), else of the working ones (quiet). Hidden without any. A click goes to the
--- longest known one, the next click to the next.
+-- Coding agents in herdr, beside the spaces: one cell per state with their number, from the left those that
+-- ask something, have just finished, and work. A state without agents is hidden. A click goes to the
+-- state's first agent, the next click to the next one.
 local colors = require("colors")
 local icons = require("icons")
 local segment = require("helpers.segment")
@@ -12,19 +12,16 @@ local list = herdr .. " agent list 2>/dev/null | /opt/homebrew/bin/jq -r"
 -- herdr keeps agents "done" until they are focused in it, also for days: only new ones count, this long
 local fresh_time = 30 * 60
 
-local seg = segment.add("widgets.agents", { hidden = true, props = { update_freq = 5, updates = true } })
+local states = { "blocked", "done", "working" }
+local cells = segment.pill("agents", "left", {
+  { "agents.blocked", { hidden = true, color = colors.red, fg = colors.bg, props = { update_freq = 5, updates = true } } },
+  { "agents.done", { hidden = true, color = colors.green, fg = colors.bg } },
+  { "agents.working", { hidden = true } },
+})
 local before = {}   -- pane -> status at the last poll
 local finished = {} -- pane -> time it became done
-local shown = {}    -- the panes counted now
-local clicks = 0
+local shown = {}    -- state -> its panes
 
-local looks = {
-  blocked = { color = colors.red, fg = colors.bg },
-  done = { color = colors.green, fg = colors.bg },
-  working = { color = colors.strip, fg = colors.fg },
-}
-
-local last_state
 local function show(out)
   local panes, now = { blocked = {}, done = {}, working = {} }, {}
   for status, pane in tostring(out):gmatch("(%S+) (%S+)") do
@@ -38,20 +35,25 @@ local function show(out)
       table.insert(panes[status], pane)
     end
   end
-  before = now
-  local state = panes.blocked[1] and "blocked" or panes.done[1] and "done" or panes.working[1] and "working"
-  if state ~= last_state then clicks, last_state = 0, state end
-  shown = panes[state] or {}
-  if not state then return seg.update({ hidden = true }) end
-  seg.update({ hidden = false, lines = { icons.agent, tostring(#shown) }, color = looks[state].color, fg = looks[state].fg })
+  before, shown = now, panes
+  for i, state in ipairs(states) do
+    local count = #panes[state]
+    local lines = { icons.agent[state], tostring(count) }
+    if count == 0 then lines = nil end -- keeps the old text
+    cells[i].update({ hidden = count == 0, lines = lines })
+  end
 end
-seg.item:subscribe({ "routine", "forced" }, function() sbar.exec(list, show) end)
+cells[1].item:subscribe({ "routine", "forced" }, function() sbar.exec(list, show) end)
 
-seg.item:subscribe("mouse.clicked", function()
-  if #shown == 0 then return end
-  local pane = shown[clicks % #shown + 1]
-  clicks = clicks + 1
-  sbar.exec(herdr .. " agent focus " .. pane .. " >/dev/null; id=$(" .. aerospace
-    .. " list-windows --all --format '%{window-id}|%{app-name}|%{window-title}' | sed -n 's/|Ghostty|herdr.*//p' | head -1);"
-    .. " [ -n \"$id\" ] && " .. aerospace .. " focus --window-id \"$id\"")
-end)
+for i, state in ipairs(states) do
+  local clicks = 0
+  cells[i].item:subscribe("mouse.clicked", function()
+    local panes = shown[state] or {}
+    if #panes == 0 then return end
+    local pane = panes[clicks % #panes + 1]
+    clicks = clicks + 1
+    sbar.exec(herdr .. " agent focus " .. pane .. " >/dev/null; id=$(" .. aerospace
+      .. " list-windows --all --format '%{window-id}|%{app-name}|%{window-title}' | sed -n 's/|Ghostty|herdr.*//p' | head -1);"
+      .. " [ -n \"$id\" ] && " .. aerospace .. " focus --window-id \"$id\"")
+  end)
+end
