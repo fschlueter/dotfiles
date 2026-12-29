@@ -34,30 +34,6 @@ CFStringRef ax_get_title(AXUIElementRef element) {
   return title;
 }
 
-void ax_select_menu_option(AXUIElementRef app, int id) {
-  AXUIElementRef menubars_ref = NULL;
-  CFArrayRef children_ref = NULL;
-
-  AXError error = AXUIElementCopyAttributeValue(app,
-                                                kAXMenuBarAttribute,
-                                                (CFTypeRef*)&menubars_ref);
-  if (error == kAXErrorSuccess) {
-    error = AXUIElementCopyAttributeValue(menubars_ref,
-                                          kAXVisibleChildrenAttribute,
-                                          (CFTypeRef*)&children_ref   );
-
-    if (error == kAXErrorSuccess) {
-      uint32_t count = CFArrayGetCount(children_ref);
-      if (id < count) {
-        AXUIElementRef item = CFArrayGetValueAtIndex(children_ref, id);
-        ax_perform_click(item);
-      }
-      if (children_ref) CFRelease(children_ref);
-    }
-    if (menubars_ref) CFRelease(menubars_ref);
-  }
-}
-
 // The children of an element, or NULL (to release)
 static CFArrayRef ax_children(AXUIElementRef element) {
   CFTypeRef children = NULL;
@@ -65,20 +41,32 @@ static CFArrayRef ax_children(AXUIElementRef element) {
   return children;
 }
 
-// Menu number id of the app's menu bar (0: Apple menu), or NULL (to release)
-static AXUIElementRef ax_get_menu(AXUIElementRef app, int id) {
+// The menus of the app's menu bar (0: Apple menu), or NULL (to release)
+static CFArrayRef ax_get_menus(AXUIElementRef app) {
   CFTypeRef menubar = NULL;
   AXUIElementCopyAttributeValue(app, kAXMenuBarAttribute, &menubar);
   if (!menubar) return NULL;
-  AXUIElementRef menu = NULL;
   CFArrayRef menus = ax_children(menubar);
-  if (menus) {
-    if (id >= 0 && id < CFArrayGetCount(menus))
-      menu = (AXUIElementRef)CFRetain(CFArrayGetValueAtIndex(menus, id));
-    CFRelease(menus);
-  }
   CFRelease(menubar);
+  return menus;
+}
+
+// Menu number id, or NULL (to release)
+static AXUIElementRef ax_get_menu(AXUIElementRef app, int id) {
+  CFArrayRef menus = ax_get_menus(app);
+  if (!menus) return NULL;
+  AXUIElementRef menu = NULL;
+  if (id >= 0 && id < CFArrayGetCount(menus))
+    menu = (AXUIElementRef)CFRetain(CFArrayGetValueAtIndex(menus, id));
+  CFRelease(menus);
   return menu;
+}
+
+void ax_open_menu(AXUIElementRef app, int id) {
+  AXUIElementRef menu = ax_get_menu(app, id);
+  if (!menu) return;
+  ax_perform_click(menu);
+  CFRelease(menu);
 }
 
 // The entries of a menu of the menu bar, or NULL (to release)
@@ -105,14 +93,15 @@ void ax_print_menus(AXUIElementRef app) {
   pid_t pid = 0;
   AXUIElementGetPid(app, &pid);
   printf("%d\n", pid);
-  AXUIElementRef menu;
-  for (int id = 1; (menu = ax_get_menu(app, id)); id++) {
-    CFStringRef title = ax_get_title(menu);
+  CFArrayRef menus = ax_get_menus(app);
+  if (!menus) return;
+  for (CFIndex id = 1; id < CFArrayGetCount(menus); id++) {
+    CFStringRef title = ax_get_title(CFArrayGetValueAtIndex(menus, id));
     char text[256];
-    if (to_text(title, text, sizeof(text))) printf("%d\t%s\n", id, text);
+    if (to_text(title, text, sizeof(text))) printf("%ld\t%s\n", id, text);
     if (title) CFRelease(title);
-    CFRelease(menu);
   }
+  CFRelease(menus);
 }
 
 // Prints up to max entries of a menu as "<index><TAB><flags><TAB><shortcut><TAB><title>"; flags: e enabled,
@@ -358,7 +347,7 @@ int main (int argc, char **argv) {
     if (sscanf(argv[2], "%d", &id) == 1) {
       AXUIElementRef app = ax_get_front_app();
       if (!app) return 1;
-      ax_select_menu_option(app, id);
+      ax_open_menu(app, id);
       CFRelease(app);
     } else ax_select_menu_extra(argv[2]);
   }
