@@ -38,6 +38,9 @@ M.cell_height = text_height + M.arrow_depth
 M.cell_offset = -M.arrow_depth / 2
 local cap_depth = 12
 local pill_gap = { left = 40, right = 14 } -- empty space between a pill and the row beside it, by side
+-- Top bar: a left pill keeps a fixed place, its middle this far left of the bar's: about halfway between
+-- the spaces and the notch. So it does not move when the spaces or the app's name change.
+local pill_shift = 260
 
 -- Left bar: background properties of a cell with an image at its top edge, in the color above it. shape: see
 -- pixel_art.write_edge; between equal colors the arrow is only a line.
@@ -101,7 +104,9 @@ local function draw(s, before, pill)
   if key == s.sent then return end
   s.sent = key
   local props = { drawing = not s.hidden, label = { color = s.fg } }
-  if pill then props.padding_left = pill.position == "left" and not before and pill_gap.left or 0 end
+  if pill then
+    props.padding_left = pill.position == "left" and form ~= "top" and not before and pill_gap.left or 0
+  end
   if form == "top" then
     local thin = before == s.color -- same color: a thin line instead of an invisible arrow
     props.label.string = s.text
@@ -256,7 +261,15 @@ function M.pill(name, position, cells)
   end
   if position == "right" then add_tip() end
   for i, cell in ipairs(cells) do pill.cells[i] = new(cell[1], cell[2], position) end
-  if position == "left" then add_tip() end
+  if position == "left" then
+    add_tip()
+    layout.on(function(left)
+      local side = left and "left" or "center"
+      for _, s in ipairs(pill.cells) do s.item:set({ position = side }) end
+      -- the padding counts as part of the centred group, which moves it by half
+      pill.tip:set({ position = side, padding_right = left and 0 or 2 * pill_shift })
+    end)
+  end
   pills[#pills + 1] = pill
   return pill.cells
 end
