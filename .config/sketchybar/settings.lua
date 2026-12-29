@@ -11,7 +11,7 @@ end
 
 -- Left layout
 local cell_width = 40
-local cell_margin = 4 -- between the cells and the bar's edge
+local cell_margin = 5 -- between the cells and the bar's edge
 
 return {
   layout = read_layout(),
