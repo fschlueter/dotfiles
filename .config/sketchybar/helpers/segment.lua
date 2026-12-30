@@ -67,6 +67,15 @@ local function tip_props(shape, color, behind, thin)
                           image = { drawing = true, string = M.tip_image(shape, color, thin), scale = 0.5 } } }
 end
 
+-- Left bar: the same for the topmost cell of the lower row, with nothing painted above its arrow
+local function first_cell(height, color)
+  local path = string.format("%s/cell_%d_%08x.png", pixel_art.dir, height, color)
+  if not written[path] then
+    written[path] = pixel_art.write_edge(path, settings.cell_width, M.arrow_depth, "up", color, false, height)
+  end
+  return { color = colors.transparent, height = height, image = { drawing = true, string = path, scale = 0.5, y_offset = 0 } }
+end
+
 -- Color of the next visible segment to the left (left bar: above)
 local function neighbour(i)
   for j = i + 1, #segments do
@@ -121,12 +130,20 @@ local function draw(s, before)
       props.icon = tip_props("right", before, s.color)
     else
       local thin = before == s.color -- same color: a thin line instead of an invisible arrow
-      props.icon = tip_props("left", thin and colors.dim or s.color, before or colors.bg, thin)
+      props.icon = tip_props("left", thin and colors.dim or s.color, before or colors.transparent, thin)
+      if not before then -- the row's end: the bar may be faded there, so only the text's part is painted
+        props.background.color = colors.transparent
+        props.label.background = { color = s.color, height = M.height } -- a color turns the drawing on
+      else
+        props.label.background = { drawing = false }
+      end
     end
   else
     local height = form == "two" and text_height2 or text_height
     props.label.string = s.lines[2] or s.lines[1]
-    props.background = M.edge(s.in_tail and "down" or "up", height + M.arrow_depth, s.color, before or colors.bg)
+    props.label.background = { drawing = false }
+    props.background = before and M.edge(s.in_tail and "down" or "up", height + M.arrow_depth, s.color, before)
+      or first_cell(height + M.arrow_depth, s.color)
     if form == "two" then props.icon = { string = s.lines[1], color = s.fg } end
   end
   s.item:set(props)
@@ -143,7 +160,7 @@ function M.refresh()
   local key = before .. tostring(layout.is_left())
   if key ~= tail.sent then
     tail.sent = key
-    tail.tip:set(layout.is_left() and { background = M.edge("down", M.arrow_depth, colors.bg, before) }
+    tail.tip:set(layout.is_left() and { background = M.edge("down", M.arrow_depth, colors.transparent, before) }
       or { icon = tip_props("right", before, colors.transparent) })
   end
 end

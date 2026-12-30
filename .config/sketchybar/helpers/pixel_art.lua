@@ -54,9 +54,12 @@ local function write(path, w, h, pixel)
     end
   end
   raw = table.concat(raw)
-  -- one stored deflate block holds up to 65535 bytes, plenty for small art
-  local zlib = "\x78\x01" .. string.pack("<BI2I2", 1, #raw, (~#raw) & 0xffff) .. raw
-               .. string.pack(">I4", adler32(raw))
+  local blocks, size = {}, 65535 -- the most a stored deflate block holds
+  for from = 1, #raw, size do
+    local data = raw:sub(from, from + size - 1)
+    blocks[#blocks + 1] = string.pack("<BI2I2", from + size > #raw and 1 or 0, #data, (~#data) & 0xffff) .. data
+  end
+  local zlib = "\x78\x01" .. table.concat(blocks) .. string.pack(">I4", adler32(raw))
   local f = io.open(path, "wb")
   if not f then return false end
   f:write("\x89PNG\r\n\x1a\n",
@@ -90,10 +93,22 @@ function M.write_tip(path, height, shape, color, thin)
   end)
 end
 
+-- Writes a w x h pt strip (draw it at scale 1) in color that fades out over `fade` pt toward a gap in the middle of
+-- its longer side.
+function M.write_fade(path, w, h, color, gap, fade)
+  local length, steps = math.max(w, h), {}
+  for i = 1, length do
+    local t = math.max(0, math.min(1, (math.abs(i - 0.5 - length / 2) - gap / 2) / fade)) -- 0 at the gap, 1 where it is opaque
+    steps[i] = colors.with_alpha(color, t * t * (3 - 2 * t))
+  end
+  return write(path, w, h, function(x, y) return steps[w > h and x or y] end)
+end
+
 -- Writes the top edge of a vertical bar's cell, w x depth pt (draw it at scale 0.5): color fills the area above
 -- the shape, the rest is transparent. thin: only the shape's outline.
 -- Shapes: "down" (an arrow) and "bottom" (a round end); "up" and "top" leave out the same, turned upside down.
-function M.write_edge(path, w, depth, shape, color, thin)
+-- height: a whole cell this tall instead, color fills the area below the shape.
+function M.write_edge(path, w, depth, shape, color, thin, height)
   w, depth = 2 * w, 2 * depth
   local round, inverse = shape == "bottom" or shape == "top", shape == "up" or shape == "top"
   local function edge(x)
@@ -105,8 +120,9 @@ function M.write_edge(path, w, depth, shape, color, thin)
     end
     return inverse and depth - y or y
   end
-  return write(path, w, depth, function(x, y)
+  return write(path, w, height and 2 * height or depth, function(x, y)
     local bottom = edge(x)
+    if height then return colors.with_alpha(color, math.max(0, math.min(1, y - bottom))) end
     if thin then bottom = 2.5 + bottom * (1 - 3 / depth) end -- keeps the line inside the cell
     local cover = bottom - y + 1
     if thin then cover = math.min(cover, y - bottom + 2.5) end

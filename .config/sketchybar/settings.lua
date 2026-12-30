@@ -24,18 +24,22 @@ return {
   bar_top_inset = 2, -- distance to the screen's top edge
   -- Height the built-in display keeps free for its menu bar with the notch, also while that is hidden
   notch_height = 38,
+  notch_width = 0.1222, -- of the display's width (220 of 1800 pt)
+  notch_fade = 150, -- top layout: pt over which the bar's background fades out on both sides of the notch
   -- Left layout: distances of the bar from the screen's top and bottom edge. On the built-in display the same
   -- as of the tiled windows (top: notch_height and AeroSpace's gap, 12); on others the
   -- auto-hidden menu bar must not cover the bar when it unfolds.
   bar_top = { builtin = 50, other = 30 },
   bar_bottom = 11,
+  left_gap = 100, -- pt without background in the bar's middle ...
+  left_fade = 150, -- ... and over which it fades out above and below
   -- Left layout: the cells are centred in the bar
   bar_width = cell_width + 2 * cell_margin,
   cell_width = cell_width,
   cell_margin = cell_margin,
   bar_inset = 6, -- left layout: distance to the screen's left edge
   bar_side_inset = 10, -- top layout: distance to the sides, like the windows (AeroSpace's gap)
-  bar_radius = 14, -- of the background; larger: the corners of the left bar's end cells would cover its border
+  bar_radius = 14, -- of the background
 
   -- One monospaced Nerd Font for everything, as in Ghostty; it holds the icons too.
   -- Its only weights are Regular and Bold. App icons use sketchybar-app-font.

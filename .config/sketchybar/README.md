@@ -37,8 +37,9 @@
   a segment is quiet (`colors.strip`) or takes a color when something needs attention. On the left bar the arrows point
   down from the top and up from the bottom: images at the top edge of each cell (`segment.edge`, drawn by
   `pixel_art.write_edge`). Icons are Nerd Font glyphs
-  (`icons.lua`). The top bar is opaque, since its arrows are painted on its background color;
-  the left one is invisible, its background is the item `panel` (`items/panel.lua`).
+  (`icons.lua`). The top bar's background is opaque, or on the built-in display an image that fades out toward the notch
+  (`settings.notch_width`, `notch_fade`); the left bar is invisible, its background is the item `panel`,
+  faded out in the middle (`left_gap`, `left_fade`; both: `items/panel.lua`).
 - **Popups on another display**: sketchybar draws popups only on the active display, so opening one first focuses
   the bar's display (`helpers/bar_display.lua`).
 - **Colors** follow the Ghostty theme selected with `theme` (see the repo's AGENTS.md):
