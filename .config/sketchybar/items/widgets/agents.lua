@@ -1,4 +1,4 @@
--- Coding agents in herdr, after the spaces: a robot that sets them apart from the spaces, then one cell per state
+-- Coding agents in the terminal, after the spaces: a robot that sets them apart from the spaces, then one cell per state
 -- with their number: those that ask something, have just finished, and work. A state without agents is hidden,
 -- without any also the robot. A click goes to the
 -- state's first agent, the next click to the next one.
@@ -7,10 +7,10 @@ local icons = require("icons")
 local segment = require("helpers.segment")
 local aerospace = require("helpers.shell").aerospace
 
-local herdr = "$HOME/.local/bin/herdr"
-local list = herdr .. " agent list 2>/dev/null | /opt/homebrew/bin/jq -r"
-  .. " '.result.agents[]? | .agent_status + \" \" + .pane_id'"
--- herdr keeps agents "done" until they are focused in it, also for days: only new ones count, this long
+-- The script through which everything reaches the terminal multiplexer (herdr)
+local term = "$HOME/.agents/scripts/term"
+local list = term .. " agents 2>/dev/null | /opt/homebrew/bin/jq -r '.[] | .state + \" \" + .pane'"
+-- Agents stay "done" until they are focused, also for days: only new ones count, this long
 local fresh_time = 30 * 60
 
 local states = { "blocked", "done", "working" }
@@ -58,7 +58,7 @@ for i, state in ipairs(states) do
     if #panes == 0 then return end
     local pane = panes[clicks % #panes + 1]
     clicks = clicks + 1
-    sbar.exec(herdr .. " agent focus " .. pane .. " >/dev/null; id=$(" .. aerospace
+    sbar.exec(term .. " focus " .. pane .. " >/dev/null; id=$(" .. aerospace
       .. " list-windows --all --format '%{window-id}|%{app-name}|%{window-title}' | sed -n 's/|Ghostty|herdr.*//p' | head -1);"
       .. " [ -n \"$id\" ] && " .. aerospace .. " focus --window-id \"$id\"")
   end)
