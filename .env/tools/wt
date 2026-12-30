@@ -2,7 +2,7 @@
 # Worktrunk (`wt`): git worktree manager (~/.config/worktrunk/config.toml). Installed on first call if missing
 # (macOS: Homebrew, Linux: static musl release binary into ~/.local/bin, no sudo).
 # Its shell integration defines a `wt` function that cd's into the switched-to worktree.
-#   wth <branch> [wt switch args]   switch/create, then open the worktree in its own herdr workspace (wt-herdr)
+#   wth <branch> [wt switch args]   switch/create, then open the worktree in its own terminal workspace (wt-workspace)
 
 function dot_install_wt() {
 	echo "wt (worktrunk) not found, installing ..."
@@ -46,5 +46,5 @@ else
 fi
 
 function wth() {
-	wt switch --no-cd "$@" -x wt-herdr
+	wt switch --no-cd "$@" -x wt-workspace
 }
