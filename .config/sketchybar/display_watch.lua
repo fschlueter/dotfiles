@@ -20,4 +20,5 @@ watcher:subscribe("display_change", function(env)
   local mine = gen
   sbar.delay(3, function() if gen == mine then sbar.exec(check) end end)
 end)
-sbar.exec(cmd)
+-- fit: layout.sh may correct the bar's display without a layout switch
+sbar.exec(cmd, function() require("items.panel").fit() end)
