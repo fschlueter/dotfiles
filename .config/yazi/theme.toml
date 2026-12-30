@@ -1,6 +1,6 @@
 [flavor]
-dark = "everforest"
-light = "everforest"
+dark = "terminal"
+light = "terminal"
 
 [git]
 unknown_sign = " "

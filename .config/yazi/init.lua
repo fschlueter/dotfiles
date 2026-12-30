@@ -28,6 +28,12 @@ Status:children_add(function()
 	})
 end, 500, Status.RIGHT)
 
+-- Icons take the color of their file name: yazi's own icon colors are fixed hex values, which ignore the terminal theme
+function Entity:icon()
+	local icon = th.icon:match(self._file, { hovered = self._file.is_hovered })
+	return icon and icon.text .. " " or ""
+end
+
 -- Show size and mtime on the right hand side
 function Linemode:size_and_mtime()
 	local time = math.floor(self._file.cha.mtime or 0)
@@ -50,7 +56,7 @@ function Status:redraw()
   local f = cx.active.current.files.filter
   if f then
     elements[#elements + 1] = ui.Line(
-      ui.Span(" FILTER: " .. tostring(f) .. " "):fg("black"):bg("#ff0000")
+      ui.Span(" FILTER: " .. tostring(f) .. " "):fg("black"):bg("red")
     ):area(self._area):align(ui.Align.CENTER)
   end
   return elements

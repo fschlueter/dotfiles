@@ -44,12 +44,13 @@ What follows the palette:
 - **sketchybar**: read `.config/sketchybar/README.md` before changing it (layouts, color roles, tools, limits).
 - **Window borders**: `bordersrc` uses slots 5/7 of the herdr theme; `theme` reruns it.
 - **Wallpaper** (macOS): `theme` points the desktop at `~/Pictures/wallpapers/<first word of theme>/` via `.local/bin/wallpaper`. macOS cycles a copy taken when the folder was added in System Settings, so after changing images, remove the folder there and add it again. The images are drawn by `~/software/wallpapers/wallgen.py` (see its README).
+- **Yazi**: flavor `terminal` (`.config/yazi/flavors/terminal.yazi/`, ANSI names only; its header says which slots to avoid on slot 0), file names in the slots `ls` uses. Code previews: `tmtheme.xml` there writes slot n as `#<n in hex>000000` (alpha 0). File icons take the color of the file name (`Entity:icon` in `init.lua`), as yazi's own icon colors are hex. A running yazi follows a palette change by itself. The earlier Everforest flavor is kept.
 - **Shell output**: zsh-syntax-highlighting, zsh-autosuggestions (slot 8), `ls`/completion via `LS_COLORS`, git.
 
-**On their own (for now)**: Neovim and yazi use their own Everforest colorschemes and ignore the palette.
+**On its own (for now)**: Neovim uses its own Everforest colorscheme and ignores the palette.
 
 - **Neovim** (LazyVim starter, `.config/nvim/`): options in `lua/config/options.lua`, autocmds in `lua/config/autocmds.lua`, plugins in `lua/plugins/`; versions pinned in `lazy-lock.json`. Derive custom highlight colors from the active colorscheme (`nvim_get_hl`, re-applied in a `ColorScheme` autocmd).
-- **Yazi**: config in `.config/yazi/`; plugins pinned in `package.toml` (manage with `ya pkg add/upgrade`), not tracked in git; Everforest flavor in `flavors/`.
+- **Yazi**: config in `.config/yazi/`; plugins pinned in `package.toml` (manage with `ya pkg add/upgrade`), not tracked in git; colors: see above.
 
 ## Working here
 

@@ -1,0 +1,121 @@
+# Colors from the terminal's palette (Ghostty theme, see AGENTS.md, Themes): ANSI names only, no hex, so yazi follows
+# `theme NAME`. What each slot is used for: .config/ghostty/themes/Matrix Contrast.
+# yazi's names differ from the usual ones: gray = slot 7, darkgray = 8, white = 15, light<color> = 9-14.
+# Highlighted rows use gray, not white: white is the duller one in Catppuccin Frappe.
+# Text on a colored block is black (slot 0), raised rows are slot 0. Avoid blue, magenta and darkgray text on slot 0:
+# below 3.5:1 in Cyberpunk Scarlet or Rose Pine.
+
+[mgr]
+cwd = { fg = "cyan", bold = true }
+
+find_keyword  = { fg = "yellow", bold = true, italic = true, underline = true }
+find_position = { fg = "magenta", bg = "reset", bold = true, italic = true }
+
+symlink_target = { fg = "cyan", italic = true }
+
+marker_copied   = { fg = "green", bg = "green" }
+marker_cut      = { fg = "red", bg = "red" }
+marker_marked   = { fg = "cyan", bg = "cyan" }
+marker_selected = { fg = "yellow", bg = "yellow" }
+
+count_copied   = { fg = "black", bg = "green" }
+count_cut      = { fg = "black", bg = "red" }
+count_selected = { fg = "black", bg = "yellow" }
+
+border_style = { fg = "darkgray" }
+
+# Accent: magenta (slot 5), as in herdr and the window borders
+[tabs]
+active   = { fg = "black", bg = "magenta", bold = true }
+inactive = { fg = "gray", bg = "black" }
+
+[mode]
+normal_main = { fg = "black", bg = "magenta", bold = true }
+normal_alt  = { fg = "gray", bg = "black" }
+select_main = { fg = "black", bg = "yellow", bold = true }
+select_alt  = { fg = "gray", bg = "black" }
+unset_main  = { fg = "black", bg = "red", bold = true }
+unset_alt   = { fg = "gray", bg = "black" }
+
+[indicator]
+parent  = { fg = "gray", bg = "black" }
+current = { fg = "gray", bg = "black", bold = true }
+preview = { fg = "gray", bg = "black" }
+
+[status]
+perm_sep   = { fg = "darkgray" }
+perm_type  = { fg = "green" }
+perm_read  = { fg = "yellow" }
+perm_write = { fg = "red" }
+perm_exec  = { fg = "cyan" }
+
+progress_label  = { fg = "white", bold = true }
+progress_normal = { fg = "green", bg = "black" }
+progress_error  = { fg = "red", bg = "black" }
+
+[which]
+border          = { fg = "magenta" }
+mask            = { bg = "black" }
+cand            = { fg = "cyan", bold = true }
+rest            = { fg = "gray" }
+desc            = { fg = "lightgreen" }
+separator_style = { fg = "gray" }
+
+[confirm]
+border  = { fg = "magenta" }
+title   = { fg = "magenta", bold = true }
+btn_yes = { fg = "black", bg = "green", bold = true }
+
+[spot]
+border   = { fg = "magenta" }
+title    = { fg = "magenta" }
+tbl_col  = { fg = "cyan" }
+tbl_cell = { fg = "black", bg = "yellow" }
+
+[notify]
+title_info  = { fg = "green" }
+title_warn  = { fg = "yellow" }
+title_error = { fg = "red" }
+
+[pick]
+border = { fg = "magenta" }
+active = { fg = "gray", bg = "black", bold = true }
+
+[input]
+border   = { fg = "magenta" }
+title    = { fg = "magenta" }
+selected = { reversed = true }
+
+[cmp]
+border = { fg = "magenta" }
+active = { fg = "gray", bg = "black", bold = true }
+
+[tasks]
+border  = { fg = "magenta" }
+hovered = { fg = "gray", bg = "black", bold = true }
+
+[help]
+border  = { fg = "magenta" }
+chord   = { fg = "cyan" }
+hovered = { fg = "gray", bg = "black", bold = true }
+
+# Same slots as `ls` (LS_COLORS)
+[filetype]
+rules = [
+	# Broken symlinks, files that could not be read
+	{ url = "*", is = "orphan", fg = "red", crossed = true },
+	{ url = "*", is = "dummy", fg = "red", crossed = true },
+	{ url = "*/", is = "dummy", fg = "red", crossed = true },
+	{ mime = "vfs/{absent,stale}", fg = "darkgray" },
+	{ url = "*", is = "link", fg = "cyan" },
+	{ url = "*/", is = "link", fg = "cyan" },
+	# Images, audio, video
+	{ mime = "**/{image,audio,video}/*", fg = "magenta" },
+	# Archives
+	{ mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "red" },
+	# Documents
+	{ mime = "**/application/{pdf,doc,rtf}", fg = "yellow" },
+	{ url = "*", is = "exec", fg = "green" },
+	{ url = "*/", fg = "blue", bold = true },
+	{ url = "*", fg = "lightgreen" },
+]
