@@ -27,7 +27,7 @@
     re-applies the appliers each item file registers
     with `layout.on(fn(left))`; the items are the same in both layouts. An applier
     must set every property it sets for one layout also for the other; check with
-    `tools/item_diff.sh`: a fresh load in a layout (`echo top > layout`, `tools/reload.sh`) and a
+    `tools/offline.sh switch` and on the bar with `tools/item_diff.sh`: a fresh load in a layout (`echo top > layout`, `tools/reload.sh`) and a
     switch to it (`sketchybar --trigger layout_switch LAYOUT=top`) must dump the same, apart
     from the order (items added after the load come last) and the `icon.width` / `label.width`
     of texts without a fixed width (they follow the text).
@@ -61,6 +61,9 @@
 - `sketchybar --query bar` prints `position` only as top/bottom, and item `bounding_rects` stay
   horizontal on the left bar: judge layout behaviour on screen or in the source (v2.24.1
   `src/bar.c`, `bar_calculate_bounds_left_right`).
+- **Checking a change without the bar**: `tools/offline.sh` runs the config on a stand-in for SbarLua and compares a fresh load
+  with a live layout switch, and opens and closes every popup in both layouts. The pre-commit hook runs it on staged changes.
+  It does not know what sketchybar draws.
 - **Checking a change on screen** (gaps, widths, sizes, refactors): use `tools/` before writing own
   scripts. Crop screenshots with `magick … -crop WxH+X+Y +repage`.
   - `reload.sh`: reload and wait until the items are back (a screenshot, `--set` or `--query` right
