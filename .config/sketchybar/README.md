@@ -7,7 +7,7 @@
 ## Structure
 
 - `sketchybarrc` → `helpers/init.lua` (SbarLua path, `make` for the C helpers) → `init.lua`:
-  `bar.lua`, `default.lua`, `wake_log.lua`, `items/`, `theme_watch.lua`, `display_watch.lua`.
+  `bar.lua`, `default.lua`, `wake_log.lua`, `items/`, `display_watch.lua`.
 - `wake_log.lua` (temporary): timestamped lines in `~/.cache/sketchybar/wake.log` for sleep, wake and
   display changes and the handlers they start (spaces, battery, Bluetooth, display_watch).
 - **Two layouts**: `sbl top|left|toggle` (`layout.sh`) or right click on the Apple logo; state in
@@ -43,7 +43,7 @@
   the bar's display (`helpers/bar_display.lua`).
 - **Colors** follow the Ghostty theme selected with `theme` (see the repo's AGENTS.md):
   `colors.lua` maps roles (`fg`, `dim`, `accent`, alert levels, `blue`, `magenta`, `cyan`, `bg2`, `strip`,
-  `popup`) to ANSI slots. Items use roles, never hex. `theme_watch.lua` reloads on theme changes.
+  `popup`) to ANSI slots. Items use roles, never hex. `theme NAME` reloads the bar; after editing a theme file run `theme --apply`.
 - **Popups** close when the mouse leaves item and popup (`mouse.exited.global`) or another display becomes the active one. Their rows
   exist only while the popup is open (`helpers/popup.lua`). From the shell: `sketchybar --trigger popup_toggle ITEM=<item>` toggles the
   popup of `apple`, `front_app`, `spaces.<name>`, `calendar`, `widgets.battery`, `widgets.wifi`,
@@ -114,7 +114,7 @@
   wake (v2.24.1 `bar_manager_display_changed`, `bar_draw`). With 136 items one such rebuild took
   1–2 s around wake, during which the bar does not answer. So items exist only while needed:
   popup rows only while the popup is open.
-  `sketchybar --query bar | jq '.items | length'`: 45.
+  `sketchybar --query bar | jq '.items | length'`: 44.
 - No alias items: sketchybar captures an alias's image every second on its main thread, and
   around wake and unlock single captures took up to a minute (Amphetamine was one until
   2026-12).

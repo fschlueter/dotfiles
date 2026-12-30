@@ -15,7 +15,7 @@ local cell_margin = 5 -- between the cells and the bar's edge
 
 return {
   layout = read_layout(),
-  -- Colors: the theme selected with `theme` for the "terminal" or for "herdr"
+  -- Colors: the theme selected with `theme` for the "terminal" or for "herdr" (`theme` reloads the bar only for "terminal")
   theme_source = "terminal",
   paddings = 2,
 

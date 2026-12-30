@@ -49,16 +49,7 @@ end
 -- Name of the theme read by load(which), or nil
 local function name(which) return names[which] end
 
--- What the watcher in theme_watch.lua checks for changes: the selection state
--- files and the repo's own themes
-local watched = {
-  home .. "/.config/ghostty/theme.ghostty",
-  home .. "/.config/ghostty/theme-herdr",
-  home .. "/.config/ghostty/config.ghostty",
-  home .. "/.config/ghostty/themes",
-}
-
 return {
-  load = load, load_file = load_file, name = name, watched = watched,
-  cmd = theme_cmd, own_dir = watched[4],
+  load = load, load_file = load_file, name = name,
+  cmd = theme_cmd, own_dir = home .. "/.config/ghostty/themes", -- the repo's own themes
 }

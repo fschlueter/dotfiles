@@ -1,9 +1,9 @@
 -- Apple logo popup menu, shared by both layouts (items/apple.lua).
 -- Entry icons are pixel art: written as PNGs in the theme's colors at every bar
--- load (theme_watch reloads the bar), drawn by sketchybar without smoothing.
+-- load (`theme` reloads the bar), drawn by sketchybar without smoothing.
 -- Below them, a theme picker lists the repo's own Ghostty themes (swatch in
 -- each theme's colors), folded under a "Theme" row that a click unfolds; a
--- click on a theme runs `theme NAME` and reloads the bar.
+-- click on a theme runs `theme NAME`, which reloads the bar.
 -- The rows exist only while the popup is open (helpers/popup.lua).
 local colors = require("colors")
 local icons = require("icons")
@@ -159,7 +159,7 @@ local function add_entry(p, id, path, label, cmd, label_color, hidden)
 end
 
 -- Theme picker: a "Theme" row (current theme's name) that a click unfolds into the themes,
--- the selected one in the accent color; a click on a theme runs `theme NAME` and reloads the bar.
+-- the selected one in the accent color; a click on a theme runs `theme NAME`, which reloads the bar.
 local function add_themes(p)
   local open, rows, header = false, {}, nil
   header = p.button("theme_header", {
@@ -174,7 +174,7 @@ local function add_themes(p)
   for i, t in ipairs(themes) do
     local quoted = shell.quote(t.name)
     rows[i] = add_entry(p, "theme_" .. i, t.path, t.name,
-                        "'" .. theme.cmd .. "' " .. quoted .. " && sketchybar --reload",
+                        "'" .. theme.cmd .. "' " .. quoted,
                         t.name == current_theme and colors.accent or nil, true)
   end
 end
