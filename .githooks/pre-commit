@@ -7,6 +7,7 @@
 # 5. text files end with a newline
 # 6. sketchybar Lua: no item added with empty props; no new blocking io.popen/os.execute
 # 7. aerospace.toml (rendered, gitignored) has no edits besides the gaps; then re-rendered from the .in
+# 8. sketchybar config: offline checks of the layout switch and the popups (tools/offline.sh), if Lua is installed
 # The file lists use --no-renames: a renamed file counts as added, under its new path.
 # Bypass a false positive with `git commit --no-verify`.
 fail=0
@@ -94,6 +95,16 @@ done < <(git diff --cached --name-only --no-renames --diff-filter=ACM -- '.confi
 render=.config/aerospace/render.sh
 if [[ "$(dirname "$0")/.." -ef . && -x $render && -f .config/aerospace/aerospace.toml.in ]]; then
     if "$render" --check; then "$render"; else fail=1; fi
+fi
+
+# --- 8. sketchybar config as staged, on a stand-in for the bar
+if ! git diff --cached --quiet -- '.config/sketchybar/*.lua' '.config/sketchybar/tools/offline.sh' \
+    && command -v lua >/dev/null && lua -e 'assert(utf8 and string.pack)' 2>/dev/null; then
+    staged="$(mktemp -d "${TMPDIR:-/tmp}/pre-commit.XXXXXX")"
+    git ls-files -z -- .config/sketchybar | git checkout-index -z --stdin --prefix="$staged/"
+    out="$(bash "$staged/.config/sketchybar/tools/offline.sh" check 2>&1)" \
+        || { echo "sketchybar offline checks (tools/offline.sh):" >&2; printf '%s\n' "$out" >&2; fail=1; }
+    rm -rf "$staged"
 fi
 
 exit $fail
