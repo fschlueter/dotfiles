@@ -45,9 +45,10 @@ What follows the palette:
 - **Window borders**: `bordersrc` uses slots 5/7 of the herdr theme; `theme` reruns it.
 - **Wallpaper** (macOS): `theme` points the desktop at `~/Pictures/wallpapers/<first word of theme>/` via `.local/bin/wallpaper`. macOS cycles a copy taken when the folder was added in System Settings, so after changing images, remove the folder there and add it again. The images are drawn by `~/software/wallpapers/wallgen.py` (see its README).
 - **Yazi**: flavor `terminal` (`.config/yazi/flavors/terminal.yazi/`, ANSI names only; its header says which slots to avoid on slot 0), file names in the slots `ls` uses. Code previews: `tmtheme.xml` there writes slot n as `#<n in hex>000000` (alpha 0). File icons take the color of the file name (`Entity:icon` in `init.lua`), as yazi's own icon colors are hex. A running yazi follows a palette change by itself. The earlier Everforest flavor is kept. The floating window runs in kitty: `.raycast/scripts/yazi.sh` passes it the terminal theme's colors at launch.
+- **Neovim**: colorscheme `ghostty` (`.config/nvim/colors/ghostty.lua`) puts the colors of the selected theme file (`theme --file`, read by `lua/config/ghostty.lua`) into everforest-nvim's highlight groups. A running Neovim picks up a changed theme when it regains focus. The fixed `everforest` stays available (`:colorscheme everforest`, or `preferred` in `lua/plugins/colorthemes.lua`) and is used on hosts without Ghostty's theme files.
 - **Shell output**: zsh-syntax-highlighting, zsh-autosuggestions (slot 8), `ls`/completion via `LS_COLORS`, git.
 
-**On its own (for now)**: Neovim uses its own Everforest colorscheme and ignores the palette.
+Config of the two:
 
 - **Neovim** (LazyVim starter, `.config/nvim/`): options in `lua/config/options.lua`, autocmds in `lua/config/autocmds.lua`, plugins in `lua/plugins/`; versions pinned in `lazy-lock.json`. Derive custom highlight colors from the active colorscheme (`nvim_get_hl`, re-applied in a `ColorScheme` autocmd).
 - **Yazi**: config in `.config/yazi/`; plugins pinned in `package.toml` (manage with `ya pkg add/upgrade`), not tracked in git; colors: see above.
