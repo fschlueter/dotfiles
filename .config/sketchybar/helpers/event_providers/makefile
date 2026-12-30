@@ -1,2 +1,2 @@
 all:
-	(cd cpu_load && $(MAKE))
+	(cd system_load && $(MAKE))

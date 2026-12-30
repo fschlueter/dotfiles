@@ -1,6 +1,6 @@
 -- Popup of the memory segment, laid out like the Memory panel in oMLX's menu bar menu (System Stats):
 -- title, used / total and %, a bar of the used parts, then a row for each part with its color.
--- These values come from load.lua's poll, so they always agree with the segment. Below them, the programs using
+-- These values come from load.lua's event, so they always agree with the segment. Below them, the programs using
 -- the most memory (helpers/memory_top.py, takes about 1 s): read at load and once per opening, which shows the last
 -- list until the new one is there.
 -- Unlike in oMLX the parts are load.lua's: Apps (anonymous - purgeable) in place of all active pages, which
