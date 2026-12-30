@@ -66,7 +66,10 @@ wallpaper_folder() {
 
 # Effects outside the state files: window borders use the herdr theme, the wallpaper the terminal theme
 apply() {
-    [[ -x "$HOME/.config/borders/bordersrc" ]] && "$HOME/.config/borders/bordersrc" >/dev/null 2>&1 || true
+    # only while borders runs: else bordersrc would start it in the foreground and not return
+    if [[ -x "$HOME/.config/borders/bordersrc" ]] && pgrep -x borders >/dev/null; then
+        "$HOME/.config/borders/bordersrc" >/dev/null 2>&1 || true
+    fi
     wallpaper_folder || true
 }
 
