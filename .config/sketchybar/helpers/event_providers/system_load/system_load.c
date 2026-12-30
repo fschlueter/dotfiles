@@ -12,6 +12,7 @@
 #include <net/route.h>
 #include <stdarg.h>
 #include <stdbool.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/sysctl.h>
@@ -85,10 +86,20 @@ static void add_gpu(void) {
 
 // Byte counters of INTERFACE (64 bit, unlike those of getifaddrs)
 static bool read_network(uint64_t* in, uint64_t* out) {
-  static char buffer[4096];
+  static char* buffer = NULL;
+  static size_t size = 0;
   int mib[6] = { CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, (int)if_nametoindex(INTERFACE) };
-  size_t length = sizeof(buffer);
-  if (!mib[5] || sysctl(mib, 6, buffer, &length, NULL, 0) != 0) return false;
+  size_t length = 0;
+  // the list also holds every address of the interface, so its size varies
+  if (!mib[5] || sysctl(mib, 6, NULL, &length, NULL, 0) != 0) return false;
+  if (length > size) {
+    char* larger = realloc(buffer, length);
+    if (!larger) return false;
+    buffer = larger;
+    size = length;
+  }
+  length = size;
+  if (sysctl(mib, 6, buffer, &length, NULL, 0) != 0) return false;
   for (char* next = buffer; next + sizeof(struct if_msghdr) <= buffer + length;) {
     struct if_msghdr* header = (struct if_msghdr*)next;
     if (header->ifm_type == RTM_IFINFO2) {
