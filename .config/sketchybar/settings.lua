@@ -21,8 +21,11 @@ return {
 
   -- Top layout: bar thickness
   bar_height = 34,
+  bar_top_inset = 2, -- distance to the screen's top edge
+  -- Height the built-in display keeps free for its menu bar with the notch, also while that is hidden
+  notch_height = 38,
   -- Left layout: distances of the bar from the screen's top and bottom edge. On the built-in display the same
-  -- as of the tiled windows (top: its menu bar with the notch, 38, and AeroSpace's gap, 12); on others the
+  -- as of the tiled windows (top: notch_height and AeroSpace's gap, 12); on others the
   -- auto-hidden menu bar must not cover the bar when it unfolds.
   bar_top = { builtin = 50, other = 30 },
   bar_bottom = 11,
@@ -30,12 +33,11 @@ return {
   bar_width = cell_width + 2 * cell_margin,
   cell_width = cell_width,
   cell_margin = cell_margin,
-  -- The bar floats this far from the screen's edge (left layout: the left one, top: the top one) ...
-  bar_inset = 6,
-  bar_side_inset = 10, -- ... and on top this far from the sides, like the windows (AeroSpace's gap)
+  bar_inset = 6, -- left layout: distance to the screen's left edge
+  bar_side_inset = 10, -- top layout: distance to the sides, like the windows (AeroSpace's gap)
   bar_radius = 14, -- of the background; larger: the corners of the left bar's end cells would cover its border
 
-  -- One monospaced Nerd Font for everything, as in Ghostty; it holds the icons and the powerline glyphs too.
+  -- One monospaced Nerd Font for everything, as in Ghostty; it holds the icons too.
   -- Its only weights are Regular and Bold. App icons use sketchybar-app-font.
   font = "MesloLGS Nerd Font",
 }

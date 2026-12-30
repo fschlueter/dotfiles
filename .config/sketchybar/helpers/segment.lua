@@ -15,8 +15,8 @@
 -- M.tail: segments after the spaces, up to the end of the left row. M.path, M.tip and M.cap: the segments at the left end and the
 -- ends of the rows.
 -- An arrow has its own segment's color on the color of the next segment to the left, so a changed color
--- or a hidden segment also redraws its neighbour (refresh()). The glyphs end 1 px before their advance width:
--- the negative padding_right closes that seam.
+-- or a hidden segment also redraws its neighbour (refresh()). On the top bar arrows and round ends are images too
+-- (M.tip_image): the font's glyphs sat half a point too low, and sketchybar moves texts by whole points only.
 local colors = require("colors")
 local settings = require("settings")
 local layout = require("helpers.layout")
@@ -26,10 +26,8 @@ local M = {}
 local segments = {} -- those of M.add in the order added: rightmost first
 local tail -- { cells = segments from the left, tip = item of the row's last arrow, before = color of the last space }
 
-M.glyphs = { right = "\u{E0B0}", left = "\u{E0B2}", left_thin = "\u{E0B3}",
-             cap_left = "\u{E0B6}", cap_right = "\u{E0B4}" }
 M.height = 24
-M.glyph_font = { family = settings.font, style = "Regular", size = 18.5 }
+M.tip_width = M.height // 2
 M.text_font = { family = settings.font, style = "Bold", size = 13.0 }
 
 -- Left bar: a cell is its arrow and below it the text, whose middle is therefore lower than the cell's
@@ -53,6 +51,20 @@ function M.edge(shape, height, color, above, depth)
   end
   return { color = color, height = height,
            image = { drawing = true, string = path, scale = 0.5, y_offset = (height - depth) // 2 } }
+end
+
+-- Top bar: file of the image for a segment's end, in color; shape, thin: see pixel_art.write_tip
+function M.tip_image(shape, color, thin)
+  local path = string.format("%s/tip_%s_%08x%s.png", pixel_art.dir, shape, color, thin and "_thin" or "")
+  if not written[path] then written[path] = pixel_art.write_tip(path, M.height, shape, color, thin) end
+  return path
+end
+
+-- Top bar: properties of an icon or label that shows such an image on the color behind
+local function tip_props(shape, color, behind, thin)
+  return { string = "", width = M.tip_width, align = "left", padding_left = 0, padding_right = 0,
+           background = { drawing = true, color = behind, height = M.height,
+                          image = { drawing = true, string = M.tip_image(shape, color, thin), scale = 0.5 } } }
 end
 
 -- Color of the next visible segment to the left (left bar: above)
@@ -80,8 +92,7 @@ local function structure(s, form)
     props.label = { width = settings.cell_width, align = "center", padding_left = 0, padding_right = 0,
                     y_offset = offset, font = { family = settings.font, style = "Bold", size = 14.0 } }
   else
-    props.icon = { drawing = true, width = "dynamic", align = "left", padding_left = 0, padding_right = -2,
-                   y_offset = 0, font = M.glyph_font, background = { drawing = true, height = M.height } }
+    props.icon = { drawing = true, y_offset = 0 } -- the rest: tip_props
     -- in the tail the arrow cuts into the left side: the text's middle is further right
     props.label = { width = "dynamic", align = "left", padding_left = s.in_tail and 9 or 5,
                     padding_right = s.in_tail and 3 or 7, y_offset = s.rise,
@@ -107,11 +118,10 @@ local function draw(s, before)
     props.label.string = s.text
     props.background = { color = s.color }
     if s.in_tail then
-      props.icon = { string = M.glyphs.right, color = before, background = { color = s.color } }
+      props.icon = tip_props("right", before, s.color)
     else
       local thin = before == s.color -- same color: a thin line instead of an invisible arrow
-      props.icon = { string = thin and M.glyphs.left_thin or M.glyphs.left, color = thin and colors.dim or s.color,
-                     background = { color = before or colors.bg } }
+      props.icon = tip_props("left", thin and colors.dim or s.color, before or colors.bg, thin)
     end
   else
     local height = form == "two" and text_height2 or text_height
@@ -134,7 +144,7 @@ function M.refresh()
   if key ~= tail.sent then
     tail.sent = key
     tail.tip:set(layout.is_left() and { background = M.edge("down", M.arrow_depth, colors.bg, before) }
-      or { icon = { color = before } })
+      or { icon = tip_props("right", before, colors.transparent) })
   end
 end
 layout.on(M.refresh)
@@ -182,14 +192,7 @@ function M.path(name, opts)
     padding_left = 0,
     padding_right = 0,
     icon = { color = colors.bg },
-    label = {
-      string = M.glyphs.right,
-      font = M.glyph_font,
-      color = opts.color,
-      padding_left = 0,
-      padding_right = 0,
-      background = { color = colors.strip, height = M.height },
-    },
+    label = tip_props("right", opts.color, colors.strip),
     background = { drawing = true },
   }, opts.props))
   if last_path then M.set_after_path(opts.color) end
@@ -220,13 +223,14 @@ function M.set_after_path(color)
   last_path.item:set({ label = { background = { color = color } } })
 end
 
--- An end of a row without text. Top bar: a glyph; left bar: an empty cell, whose background the caller sets.
-function M.tip(name, position, glyph, color)
+-- An end of a row without text. Top bar: an image (shape: see pixel_art.write_tip); left bar: an empty cell, whose
+-- background the caller sets.
+function M.tip(name, position, shape, color)
   local tip = sbar.add("item", name, {
     position = position,
     padding_left = 0,
     padding_right = 0,
-    icon = { string = glyph, color = color, font = M.glyph_font, padding_left = 0, padding_right = 0 },
+    icon = tip_props(shape, color, colors.transparent),
     label = { padding_left = 0, padding_right = 0 },
   })
   layout.on(function(left)
@@ -247,7 +251,7 @@ function M.tail(cells)
     tail.cells[i] = new(cell[1], cell[2], "left")
     tail.cells[i].in_tail = true
   end
-  tail.tip = M.tip("left.end", "left", M.glyphs.right, colors.strip)
+  tail.tip = M.tip("left.end", "left", "right", colors.strip)
   return tail.cells
 end
 
@@ -260,8 +264,7 @@ end
 
 -- A round end of the bar: "left" (only on the top bar, see M.path) or "right" (left bar: the bottom)
 function M.cap(side, color)
-  local cap = M.tip("cap." .. side, side, M.glyphs["cap_" .. side], color)
-  if side == "left" then cap:set({ icon = { padding_right = -2 } }) end
+  local cap = M.tip("cap." .. side, side, "round_" .. side, color)
   layout.on(function(left)
     if side == "left" then
       cap:set({ drawing = not left })

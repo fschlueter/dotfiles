@@ -21,7 +21,7 @@ layout.on(function(left)
     height = left and settings.bar_width or settings.bar_height,
     -- distances to the screen. margin: left: away from the edge, top: at both ends; y_offset: the other way round
     margin = left and settings.bar_inset or settings.bar_side_inset,
-    y_offset = left and settings.bar_bottom or settings.bar_inset,
+    y_offset = left and settings.bar_bottom or settings.bar_top_inset,
     -- left: set with the panel's length (items/panel.lua)
     padding_left = not left and settings.cell_margin or nil,
     padding_right = settings.cell_margin,

@@ -11,7 +11,6 @@ local settings = require("settings")
 local layout = require("helpers.layout")
 local popup = require("helpers.popup")
 local segment = require("helpers.segment")
-local pixel_art = require("helpers.pixel_art")
 local front_app_name = require("helpers.front_app_name")
 local app_name, app_icon = front_app_name.name, front_app_name.icon
 
@@ -40,17 +39,6 @@ do
     return a < b
   end)
 end
-
--- Arrows: thin between two quiet workspaces, else filled in the color of the left one
-local arrow_width = segment.height / 2
-local arrows = {
-  thin = pixel_art.dir .. "/arrow_thin.png",
-  [colors.strip] = pixel_art.dir .. "/arrow_strip.png",
-  [colors.green] = pixel_art.dir .. "/arrow_focused.png",
-}
-pixel_art.write_arrow(arrows.thin, segment.height, colors.dim, true)
-pixel_art.write_arrow(arrows[colors.strip], segment.height, colors.strip)
-pixel_art.write_arrow(arrows[colors.green], segment.height, colors.green)
 
 local function props(name)
   return {
@@ -210,7 +198,8 @@ local function draw()
       if not shown then
         space:set({ drawing = false })
       else
-        local arrow = not left and prev and (prev == color and arrows.thin or arrows[prev]) or nil
+        local thin = prev == color -- between equal colors only a line, else filled in the color of the left one
+        local arrow = not left and prev and segment.tip_image("right", thin and colors.dim or prev, thin) or nil
         local text = s.focused and colors.bg or (s.visible and colors.fg or colors.dim)
         -- left bar: the name moves aside for a second app icon
         local name_width = left and (#s.icons > 1 and 14 or 19) or "dynamic"
@@ -219,7 +208,7 @@ local function draw()
           icon = {
             color = text,
             width = name_width,
-            padding_left = left and 0 or 7 + (arrow and arrow_width or 0),
+            padding_left = left and 0 or 7 + (arrow and segment.tip_width or 0),
             background = { drawing = arrow ~= nil, image = { string = arrow, drawing = arrow ~= nil } },
           },
           label = { string = apps, drawing = apps ~= "", color = text,

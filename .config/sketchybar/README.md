@@ -17,7 +17,7 @@
   built-in, left for any other. 3 s after the last display change it runs
   `display_check.sh`, which restarts sketchybar when its display count differs from AeroSpace's
   (stale display data, see Known limits). The bar shows only on that display; `layout.sh` sets
-  AeroSpace's `gaps.outer.left`/`top` for it (bar thickness `bar_width`/`bar_height` in
+  AeroSpace's `gaps.outer.left`/`top` for it (from the bar's thickness and distance to the screen's edge in
   `settings.lua`).
   - Top: horizontal bar. Left: vertical bar (`settings.bar_width`, cells `settings.cell_width`;
     narrow, so texts of more than an icon take two lines). Position `left` stacks from the top, `right` from
@@ -32,7 +32,7 @@
     from the order (items added after the load come last) and the `icon.width` / `label.width`
     of texts without a fixed width (they follow the text).
 - **Look**: flat powerline segments like the oh-my-posh prompt, in Ghostty's font (`settings.lua`).
-  `helpers/segment.lua` draws the right side: one item per segment, its icon is the arrow, its label the text;
+  `helpers/segment.lua` draws the right side: one item per segment, its icon is the arrow (an image, `pixel_art.write_tip`), its label the text;
   `segment.tail` adds segments after the spaces (agents);
   a segment is quiet (`colors.strip`) or takes a color when something needs attention. On the left bar the arrows point
   down from the top and up from the bottom: images at the top edge of each cell (`segment.edge`, drawn by

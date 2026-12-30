@@ -72,14 +72,18 @@ function M.write_png(path, rows, palette)
   return write(path, #rows[1], #rows, function(x, y) return palette[rows[y]:sub(x, x)] or 0 end)
 end
 
--- Writes a right-pointing powerline arrow as tall as a segment and half as wide (smoothed edges; draw it at
--- scale 0.5). thin: only its outline, else filled.
-function M.write_arrow(path, height, color, thin)
+-- Writes the end of a powerline segment, as tall as the segment and half as wide (smoothed edges; draw it at scale 0.5).
+-- shape: "right" or "left" (arrows that point there), "round_right" or "round_left" (half circles).
+-- thin: only the arrow's outline, else filled.
+function M.write_tip(path, height, shape, color, thin)
   local h = 2 * height
   local w = height
   local line = 3 -- px, horizontally
+  local round, left = shape:find("^round") ~= nil, shape:find("left$") ~= nil
   return write(path, w, h, function(x, y)
-    local edge = w * (1 - math.abs((2 * y - 1) / h - 1)) -- right end of the arrow in this row
+    if left then x = w + 1 - x end
+    local from_middle = math.abs((2 * y - 1) / h - 1)
+    local edge = w * (round and math.sqrt(1 - from_middle ^ 2) or 1 - from_middle) -- end of the shape in this row
     local cover = math.min(1, edge - x + 1)
     if thin then cover = math.min(cover, x - edge + line) end
     return colors.with_alpha(color, math.max(0, cover))
