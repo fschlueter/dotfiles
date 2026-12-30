@@ -1,7 +1,7 @@
 # Worktrunk user config (`wt config create --help` lists all options with defaults).
 # Runtime state (approvals.toml, logs) stays out of the repo: only this file is linked.
 
-# One folder per task under ~/cowork/<repo>/ (see ~/.claude/CLAUDE.md, "Workspace")
+# One folder per task under ~/cowork/<repo>/ (see ~/.agents/AGENTS.md, "Workspace")
 worktree-path = "~/cowork/{{ repo }}/{{ branch | sanitize }}"
 
 # Close the herdr workspace of a removed worktree (ends an agent still running there). post-remove, not pre-remove:
