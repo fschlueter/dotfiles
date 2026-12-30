@@ -5,7 +5,7 @@
 #        theme --herdr NAME|same    herdr pane theme ("same": follow the terminal theme)
 #        theme --name terminal|herdr   print the effective theme name (for scripts)
 #        theme --file terminal|herdr   print the effective theme file (for scripts)
-#        theme --apply              reapply the current themes (borders, wallpaper)
+#        theme --apply              reapply the current themes (borders, wallpaper, Ghostty), e.g. after editing a theme file
 # State: ~/.config/ghostty/theme.ghostty (`theme = NAME`, included by config.ghostty)
 #        and ~/.config/ghostty/theme-herdr (NAME, or empty/"same"). Both are gitignored.
 # Wallpaper (macOS): cycles ~/Pictures/wallpapers/<first word of the terminal theme, lowercase>/ if that
@@ -70,6 +70,12 @@ apply() {
     wallpaper_folder || true
 }
 
+# Ghostty (1.2 or newer) reloads its config on SIGUSR2; -a: also when it is an ancestor of this script
+reload_ghostty() {
+    [[ $OSTYPE == darwin* ]] || return 0
+    pkill -USR2 -a -x ghostty || true
+}
+
 check() {
     theme_file "$1" >/dev/null || { echo "No Ghostty theme named '$1'." >&2; exit 1; }
 }
@@ -84,7 +90,7 @@ case "${1-}" in
         printf 'own themes: %s' "${own[0]}"; printf ', %s' "${own[@]:1}"; echo
         echo "(plus Ghostty's bundled ones: ghostty +list-themes)"
         ;;
-    --apply) apply ;;
+    --apply) apply; reload_ghostty ;;
     --name) name_of "${2-}" ;;
     --file) theme_file "$(name_of "${2-}")" ;;
     --herdr)
@@ -100,6 +106,8 @@ case "${1-}" in
         check "$1"
         printf '# Written by the theme script (~/.local/bin/theme); gitignored.\ntheme = %s\n' "$1" >"$terminal_state"
         apply
-        echo "terminal: $1. Reload Ghostty with Cmd+Shift+, ; herdr follows on its next attach if it is 'same'."
+        reload_ghostty
+        [[ $OSTYPE == darwin* ]] || echo "Reload Ghostty's config to see it."
+        echo "terminal: $1. herdr follows on its next attach if it is 'same'."
         ;;
 esac
