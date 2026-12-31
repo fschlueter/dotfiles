@@ -40,6 +40,30 @@ both("k", "com.superlogical.terminal.clear")
 
 both("c", "client.config.reload")
 
+-- Annotate a Typst deck or PDF beside the focused agent and send it the notes:
+-- lists the decks in the agent's working directory. Keys and options: pdf-annotate --help
+rex.action{
+  name = "pdf_annotate",
+  title = "Annotate PDF for Agent",
+  run = function(ctx)
+    local _, err = rex.session.new_split{
+      anchor_id = ctx.block_id,
+      direction = "horizontal",
+      side = "after",
+      focus = true,
+      layout = rex.layout.block{
+        flavor = "com.superlogical.terminal.shell",
+        label = "annotate",
+        options = {
+          command = { os.getenv("HOME") .. "/.agents/scripts/pdf-annotate", "--target", ctx.block_id },
+        },
+      },
+    }
+    if err ~= nil then error(err, 0) end
+  end,
+}
+both("a", "pdf_annotate")
+
 -- Resizing takes several steps: sticky only
 rex.bind("sticky/left", "pane.resize", { direction = "left" })
 rex.bind("sticky/right", "pane.resize", { direction = "right" })
