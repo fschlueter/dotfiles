@@ -294,6 +294,11 @@ run = 'close'
 if.app-id = 'net.kovidgoyal.kitty'
 run = 'layout floating'
 
+[[on-window-detected]]
+if.app-id = 'com.superlogical.rex'
+if.window-title-regex-substring = '^Settings - '
+run = 'layout floating'
+
 [workspace-to-monitor-force-assignment]
 C = ["Built-in Retina Display", "DELL S2725DC"]
 M = ["DELL S2725DC", "Built-in Retina Display"]
