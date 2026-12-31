@@ -103,12 +103,13 @@ key-mapping.preset = 'qwerty'
 #                 Monitor pattern is the same as for 'workspace-to-monitor-force-assignment'.
 #                 See:
 #                 https://nikitabobko.github.io/AeroSpace/guide#assign-workspaces-to-monitors
-gaps.inner.horizontal = 15
-gaps.inner.vertical = 15
-gaps.outer.left = 10
-gaps.outer.bottom = 10
-gaps.outer.top = [{ monitor."built-in" = 12 }, { monitor.main = 20 }, 12]
-gaps.outer.right = 10
+# External monitors get 5 more than the built-in one (left/top also in ../sketchybar/layout.sh).
+gaps.inner.horizontal = [{ monitor."built-in" = 15 }, 20]
+gaps.inner.vertical = [{ monitor."built-in" = 15 }, 20]
+gaps.outer.left = [{ monitor."built-in" = 10 }, 15]
+gaps.outer.bottom = [{ monitor."built-in" = 10 }, 15]
+gaps.outer.top = [{ monitor."built-in" = 12 }, { monitor.main = 25 }, 17]
+gaps.outer.right = [{ monitor."built-in" = 10 }, 15]
 
 # 'main' binding mode declaration
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes

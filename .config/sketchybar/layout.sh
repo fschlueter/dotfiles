@@ -55,21 +55,23 @@ case "${1:-toggle}" in
 esac
 
 # AeroSpace outer gaps: the usual 10 (left) / 12 (top); on the display the bar is on they start 10 below or beside
-# the bar (settings.lua). The built-in display's gap counts from below its notch.
+# the bar (settings.lua). The built-in display's gap counts from below its notch. External monitors get
+# `extra` more everywhere (inner, right and bottom gaps: ../aerospace/aerospace.toml.in).
+extra=5
 read -r gap_left gap_top gap_notch < <(lua -e "s = dofile('$dir/settings.lua')
   print(s.bar_inset + s.bar_width + 10, s.bar_top_inset + s.bar_height + 10,
     s.bar_top_inset + s.bar_height + 10 - s.notch_height)")
 # hidden in both layouts; the setting covers all displays
 osascript -e 'tell application "System Events" to set autohide menu bar of dock preferences to true' \
   || echo "layout.sh: menu bar not hidden: allow sketchybar to control System Events (Automation)" >&2
-[ "${screen-}" = built-in ] && monitor='"built-in"' || monitor=main
+left="[{ monitor.\"built-in\" = 10 }, $((10 + extra))]"
+top="[{ monitor.\"built-in\" = 12 }, $((12 + extra))]"
 if [ "$next" = left ]; then
-  left="[{ monitor.$monitor = $gap_left }, 10]"
-  top=12
+  [ "${screen-}" = built-in ] && left="[{ monitor.\"built-in\" = $gap_left }, $((10 + extra))]" \
+    || left="[{ monitor.main = $((gap_left + extra)) }, { monitor.\"built-in\" = 10 }, $((10 + extra))]"
 else
-  left=10
-  [ "$monitor" = main ] && top="[{ monitor.\"built-in\" = 12 }, { monitor.main = $gap_top }, 12]" \
-    || top="[{ monitor.\"built-in\" = $gap_notch }, 12]"
+  [ "${screen-}" = built-in ] && top="[{ monitor.\"built-in\" = $gap_notch }, $((12 + extra))]" \
+    || top="[{ monitor.\"built-in\" = 12 }, { monitor.main = $((gap_top + extra)) }, $((12 + extra))]"
 fi
 
 # aerospace.toml is rendered from the tracked aerospace.toml.in, so the gaps leave the repo clean
