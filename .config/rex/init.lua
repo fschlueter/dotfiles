@@ -13,19 +13,20 @@ rex.bind("shift+cmd+j", "client.tab.next")
 rex.bind("shift+cmd+k", "client.tab.previous")
 rex.bind("shift+cmd+l", "session.next")
 rex.bind("shift+cmd+h", "session.previous")
-rex.bind("cmd+f", "session.switch") -- Rex default: find
+rex.bind("cmd+f", "pane.go_to") -- go to anything; Rex default: find
+rex.bind("shift+cmd+s", "session.switch") -- Rex default: toggle the toolbar layout
 rex.bind("shift+cmd+f", "client.find.open")
-rex.bind("cmd+p", "client.palette.toggle") -- Rex default: go to anything
+rex.bind("cmd+p", "client.palette.toggle") -- Rex default: go to anything (here cmd+f)
 rex.bind("cmd+o", "pane.new_floating")
 rex.bind("shift+cmd+t", "client.tab.rename") -- Rex default: reopen the last closed pane
 
--- Prefix: cmd+s for one command, shift+cmd+s stays on until esc.
+-- Prefix: cmd+s for one command, alt+cmd+s stays on until esc.
 -- Key modes rather than key sequences, so that both share the bindings below.
 -- exclusive: other keys are ignored meanwhile, not typed into the terminal.
 rex.mode("prefix", { exclusive = true })
 rex.mode("sticky", { exclusive = true })
 rex.bind("cmd+s", "client.mode.enter", { name = "prefix", once = true })
-rex.bind("shift+cmd+s", "client.mode.enter", { name = "sticky" }) -- Rex default: toggle the toolbar layout
+rex.bind("alt+cmd+s", "client.mode.enter", { name = "sticky" })
 
 local function both(key, action)
   rex.bind("prefix/" .. key, action)
