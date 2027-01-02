@@ -140,18 +140,8 @@ gaps.outer.right = [{ monitor."built-in" = 10 }, 15]
 # alt-enter = '''exec-and-forget osascript -e \
 # 'tell application "Terminal" to tell (do script) to activate' '''
 
-# Open a new ghostty window with alt + enter
-#alt-enter = '''exec-and-forget CUR_WS=$(aerospace list-workspaces --focused) && osascript -e 'tell application "Ghostty"
-#    new window
-#    activate
-#end tell' && aerospace move-node-to-workspace --focus-follows-window "$CUR_WS"'''
-alt-enter = '''exec-and-forget CUR_WS=$(aerospace list-workspaces --focused) && osascript -e 'tell application "Ghostty"
-    set cfg to new surface configuration
-    set initial working directory of cfg to "'"$HOME"'"
-    new window with configuration cfg
-    activate
-end tell' && aerospace move-node-to-workspace --focus-follows-window "$CUR_WS"'''
-
+# Open a new Rex window with alt + enter
+alt-enter = 'exec-and-forget ~/.config/aerospace/rex-window.sh'
 
 # See: https://nikitabobko.github.io/AeroSpace/commands#layout
 alt-slash = ['layout tiles horizontal vertical', 'exec-and-forget ~/.config/borders/bordersrc hook']
