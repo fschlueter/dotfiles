@@ -8,6 +8,11 @@ rex.bind("cmd+h", "pane.focus", { direction = "left" })
 rex.bind("cmd+j", "pane.focus", { direction = "down" })
 rex.bind("cmd+k", "pane.focus", { direction = "up" }) -- Rex default: session picker
 rex.bind("cmd+l", "pane.focus", { direction = "right" })
+-- The same letters with shift: j/k tabs (listed vertically), h/l sessions
+rex.bind("shift+cmd+j", "client.tab.next")
+rex.bind("shift+cmd+k", "client.tab.previous")
+rex.bind("shift+cmd+l", "session.next")
+rex.bind("shift+cmd+h", "session.previous")
 rex.bind("cmd+f", "session.switch") -- Rex default: find
 rex.bind("shift+cmd+f", "client.find.open")
 rex.bind("cmd+p", "client.palette.toggle") -- Rex default: go to anything
