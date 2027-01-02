@@ -5,12 +5,15 @@
 set -euo pipefail
 PATH="/opt/homebrew/bin:$PATH"
 
-rex_do() { rex --autostart=false --timeout 3s "do" "$@" >/dev/null; }
+# the Rex app on this Mac: with others connected (iPhone), rex asks for a target
+client="$(rex --autostart=false --timeout 3s client ls --json |
+    jq -r '[.clients[] | select(.info.kind == "app" and .principal.transport == "unix") | .client_id][0] // empty')" || client=""
+rex_do() { rex --autostart=false --timeout 3s -C "$client" "do" "$@" >/dev/null; }
 windows() { aerospace list-windows --monitor all --app-bundle-id com.superlogical.rex --format '%{window-id}' | sort; }
 
 workspace="$(aerospace list-workspaces --focused)"
 old="$(windows)"
-if [[ -z $old ]] || ! rex_do client.window.new; then
+if [[ -z $old || -z $client ]] || ! rex_do client.window.new; then
     open -a Rex
     exit
 fi
