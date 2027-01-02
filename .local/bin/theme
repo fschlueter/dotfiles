@@ -54,7 +54,7 @@ name_of() {
     esac
 }
 
-# macOS: draws new wallpapers in the colors of the terminal theme if they changed, in the background (about 5 s)
+# macOS: draws new wallpapers in the colors of the terminal theme if they changed, in the background (about 2 s)
 new_wallpapers() {
     local log="$HOME/.cache/theme-wallpaper.log"
     [[ $OSTYPE == darwin* ]] || return 0
