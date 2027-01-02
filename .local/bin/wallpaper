@@ -3,8 +3,9 @@
 
 Usage: wallpaper           print the current folder
        wallpaper FOLDER    switch to FOLDER and restart WallpaperAgent (no-op if already set)
-FOLDER must have been added once in System Settings → Wallpaper: macOS cycles its own copy of
-each added folder, taken when it is added (restarting WallpaperAgent doesn't pick up later edits).
+       wallpaper --reload FOLDER    the same, but always restart, to show changed images
+Add FOLDER once in System Settings → Wallpaper. WallpaperAgent lists the images in it when it starts
+and caches them by path, so changed images need new file names.
 Rewrites the folder URL in WallpaperAgent's Index.plist (undocumented; checked on macOS 26) and
 needs a wallpaper folder (not a single image) selected in System Settings.
 """
@@ -27,9 +28,13 @@ def folder_choices(store):
 
 
 def main():
-    if len(sys.argv) > 2 or (sys.argv[1:] and sys.argv[1] in ("-h", "--help")):
+    args = sys.argv[1:]
+    reload = args[:1] == ["--reload"]
+    if reload:
+        args = args[1:]
+    if len(args) > 1 or (reload and not args) or (args and args[0].startswith("-")):
         print(__doc__.strip())
-        return 0 if sys.argv[1:] and sys.argv[1] in ("-h", "--help") else 2
+        return 0 if args[:1] in (["-h"], ["--help"]) else 2
     with open(STORE, "rb") as f:
         store = plistlib.load(f)
     choices = list(folder_choices(store))
@@ -37,17 +42,19 @@ def main():
         print("wallpaper: no image folder selected in System Settings → Wallpaper", file=sys.stderr)
         return 1
 
-    if len(sys.argv) == 1:
+    if not args:
         for _, conf in choices:
             print(conf["url"]["relative"])
         return 0
 
-    folder = pathlib.Path(sys.argv[1]).expanduser().resolve()
+    folder = pathlib.Path(args[0]).expanduser().resolve()
     if not folder.is_dir():
         print(f"wallpaper: not a folder: {folder}", file=sys.stderr)
         return 1
     url = folder.as_uri() + "/"
     if all(conf["url"]["relative"] == url for _, conf in choices):
+        if reload:
+            subprocess.run(["killall", "WallpaperAgent"], check=False)
         return 0
     for choice, conf in choices:
         conf["url"] = {"relative": url}

@@ -9,8 +9,8 @@
 #        theme --apply              reapply the current themes (borders, wallpaper, sketchybar, Ghostty), e.g. after editing a theme file
 # State: ~/.config/ghostty/theme.ghostty (`theme = NAME`, included by config.ghostty)
 #        and ~/.config/ghostty/theme-herdr (NAME, or empty/"same"). Both are gitignored.
-# Wallpaper (macOS): cycles ~/Pictures/wallpapers/<first word of the terminal theme, lowercase>/ if that
-#        folder exists, else stays as is; each folder must be added once in System Settings (see `wallpaper -h`).
+# Wallpaper (macOS): new images in the terminal theme's colors, drawn into ~/Pictures/wallpapers/current by
+#        `theme-wallpaper`; log: ~/.cache/theme-wallpaper.log
 set -euo pipefail
 
 dir="$HOME/.config/ghostty"
@@ -54,15 +54,11 @@ name_of() {
     esac
 }
 
-# macOS wallpaper folder of the terminal theme (see the header)
-wallpaper_folder() {
-    local word folder
+# macOS: draws new wallpapers in the colors of the terminal theme if they changed, in the background (about 5 s)
+new_wallpapers() {
+    local log="$HOME/.cache/theme-wallpaper.log"
     [[ $OSTYPE == darwin* ]] || return 0
-    word="$(terminal_name)"
-    word="${word%% *}"
-    folder="$HOME/Pictures/wallpapers/$(tr '[:upper:]' '[:lower:]' <<<"$word")"
-    [[ -d $folder ]] || return 0
-    "$(dirname "$0")/wallpaper" "$folder" || echo "theme: wallpaper not switched to $folder" >&2
+    nohup "$(dirname "$0")/theme-wallpaper" "$(theme_file "$(terminal_name)")" >"$log" 2>&1 </dev/null &
 }
 
 # Effects outside the state files: window borders use the herdr theme, the wallpaper the terminal theme
@@ -71,7 +67,7 @@ apply() {
     if [[ -x "$HOME/.config/borders/bordersrc" ]] && pgrep -x borders >/dev/null; then
         "$HOME/.config/borders/bordersrc" >/dev/null 2>&1 || true
     fi
-    wallpaper_folder || true
+    new_wallpapers || true
 }
 
 # sketchybar follows the terminal theme and reads its colors at load. Its popup runs this with a minimal PATH.

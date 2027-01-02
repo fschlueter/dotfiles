@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Draws new wallpapers in the colors of a theme and shows them on the desktop (macOS; run in the background by `theme`).
+# Usage: theme-wallpaper THEME_FILE    nothing happens if the last images were drawn from the same file content
+# Images: ~/Pictures/wallpapers/current, added once in System Settings → Wallpaper. Only images drawn by this script
+#         are replaced, others in there stay.
+# Needs ~/software/wallpapers/wallgen.py and the py314 env; without them the wallpaper stays as it is.
+set -euo pipefail
+
+theme="$1"
+folder="$HOME/Pictures/wallpapers/current"
+generator="$HOME/software/wallpapers/wallgen.py"
+python="${ENVS_DIR:-$HOME/software/envs}/py314/bin/python"
+state="$HOME/.cache/theme-wallpaper" # wanted: checksum of the theme selected last; drawn: of the images; images: their names
+[[ -f $generator && -x $python ]] || exit 0
+
+mkdir -p "$state" "$folder"
+checksum="$(shasum <"$theme")"
+echo "$checksum" >"$state/wanted"
+[[ "$(cat "$state/drawn" 2>/dev/null)" != "$checksum" ]] || exit 0
+
+new="$(mktemp -d "$state/new.XXXXXX")"
+trap 'rm -rf "$new"' EXIT
+# random seed, so new file names: macOS caches images by path
+"$python" "$generator" --theme "$theme" --source all --out "$new" >/dev/null
+# Matrix rain only for Matrix
+[[ "$(basename "$theme")" == Matrix* ]] || rm -f "$new"/*/glyphs-*.png
+
+# another theme was selected meanwhile: leave it to that run
+[[ "$(cat "$state/wanted")" == "$checksum" ]] || exit 0
+
+if [[ -f $state/images ]]; then
+    while read -r name; do rm -f "$folder/$name"; done <"$state/images"
+fi
+for image in "$new"/*/*.png; do basename "$image"; done >"$state/images"
+mv "$new"/*/*.png "$folder/"
+"$(dirname "$0")/wallpaper" --reload "$folder"
+echo "$checksum" >"$state/drawn"
