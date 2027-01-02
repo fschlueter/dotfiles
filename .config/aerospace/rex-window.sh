@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Opens a Rex window with a new session in $HOME on the focused AeroSpace workspace (alt-enter in aerospace.toml.in).
-# Rex's own "New Window" shows the session of the last window, hence the separate session.
+# Opens a Rex window on the focused AeroSpace workspace (alt-enter in aerospace.toml.in).
+# It shows the session of the last window, like Rex's own "New Window".
 # Needs Remote Control (Rex: Settings > General > Client Info); without it, or if Rex isn't running, it only brings Rex up.
 set -euo pipefail
 PATH="/opt/homebrew/bin:$PATH"
@@ -28,6 +28,3 @@ done
 
 aerospace move-node-to-workspace --window-id "$new" "$workspace" 2>/dev/null # "already there" is fine
 aerospace focus --window-id "$new"
-session="$(rex --autostart=false new --cwd "$HOME")"
-# acts on the window used last, i.e. the new one
-rex_do session.select session_id="$session"
