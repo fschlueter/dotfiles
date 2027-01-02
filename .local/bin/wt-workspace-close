@@ -1,16 +1,30 @@
 #!/usr/bin/env bash
-# Close the herdr workspace(s) that have the git worktree at $1 open (matched on the workspace's checkout path);
-# ends any agent running there. No-op if herdr is not running. From worktrunk: post-remove hook in
+# Close what wt-workspace opened for the git worktree at $1: in herdr the workspace(s) with this checkout path, in Rex
+# the tab; ends any agent running there. No-op where neither runs. From worktrunk: post-remove hook in
 # ~/.config/worktrunk/config.toml.
 set -euo pipefail
 path="${1:?usage: wt-workspace-close <worktree path>}"
 path="${path%/}"
 
-command -v herdr > /dev/null || exit 0
-list="$(herdr workspace list 2> /dev/null)" || exit 0
+if command -v herdr > /dev/null && list="$(herdr workspace list 2> /dev/null)"; then
+    ids="$(jq -r --arg p "$path" '.result.workspaces[] | select(.worktree.checkout_path == $p) | .workspace_id' <<< "$list")"
+    for id in $ids; do
+        echo "closing herdr workspace $id ($path)"
+        herdr workspace close "$id"
+    done
+fi
 
-ids="$(jq -r --arg p "$path" '.result.workspaces[] | select(.worktree.checkout_path == $p) | .workspace_id' <<< "$list")"
-for id in $ids; do
-    echo "closing herdr workspace $id ($path)"
-    herdr workspace close "$id"
-done
+state="$HOME/.cache/wt-workspace/${path//\//%}"
+if [[ -f $state ]]; then
+    tab="$(cat "$state")"
+    rm "$state"
+    term="$HOME/.agents/scripts/term"
+    pane="$("$term" --in rex panes 2> /dev/null | jq -r --arg t "$tab" 'first(.[] | select(.tab == $t) | .pane) // empty')"
+    if [[ -n $pane ]]; then
+        session="$(rex window ls -s "$pane" --json | jq -r .session_id)"
+        echo "closing Rex tab $tab ($path)"
+        "$term" close "$tab"
+        # Rex keeps a session whose last tab was closed
+        if rex window ls -s "$session" --json | jq -e '(.windows // []) == []' > /dev/null; then rex kill "$session"; fi
+    fi
+fi

@@ -104,8 +104,8 @@ The installers download prebuilt binaries, so what runs depends on the glibc of 
 | `.local/bin/rex-theme` | `rex-theme DIR`: writes the theme selected in Rex as a Ghostty theme file; `rex-theme --select FILE`: selects a theme file's theme in Rex; used by `theme` (macOS) |
 | `.local/bin/theme-wallpaper` | draws wallpapers in the theme's colors into `~/Pictures/wallpapers/current`, run by `theme`; needs `~/software/wallpapers` and the `py314` env (macOS) |
 | `.local/bin/wallpaper` | `wallpaper [[--reload] FOLDER]` (macOS): shows or sets the image folder the desktop wallpaper cycles (folder added once in System Settings; rewrites WallpaperAgent's undocumented `Index.plist`) |
-| `.local/bin/wt-workspace` | opens (or refocuses) a worktree in its own herdr workspace; used by `wth` and as `wt switch -x wt-workspace` (`wt-herdr`: old name) |
-| `.local/bin/wt-workspace-close` | closes the workspace of a removed worktree; worktrunk's post-remove hook (`wt-herdr-close`: old name) |
+| `.local/bin/wt-workspace` | opens (or refocuses) a worktree: in Rex as a tab of the project's session, in herdr in its own workspace; used by `wth` and as `wt switch -x wt-workspace` (`wt-herdr`: old name) |
+| `.local/bin/wt-workspace-close` | closes the tab or workspace of a removed worktree; worktrunk's post-remove hook (`wt-herdr-close`: old name) |
 | `.config/yazi/` | yazi config; plugins are pinned in `package.toml` (manage with `ya pkg add/upgrade`) and not tracked in git |
 | `.tmux.conf` | tmux: passes image escape codes and `TERM`/`TERM_PROGRAM` through, so yazi image previews work inside tmux; Ctrl+S as a second prefix next to Ctrl+B; plugins via TPM in `$DOTFILES_TMUX_PLUGINS` (vim-tmux-navigator, tmux-power), cloned on first start |
 | `.config/nvim/` | [LazyVim](https://www.lazyvim.org) config (from the starter); plugins are installed by lazy.nvim on first start, pinned in `lazy-lock.json` |
