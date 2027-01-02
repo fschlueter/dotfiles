@@ -7,9 +7,19 @@ local icons = require("icons")
 local segment = require("helpers.segment")
 local aerospace = require("helpers.shell").aerospace
 
--- The script through which everything reaches the terminal multiplexer (herdr)
-local term = "$HOME/.agents/scripts/term"
-local list = term .. " agents 2>/dev/null | /opt/homebrew/bin/jq -r '.[] | .state + \" \" + .pane'"
+-- Whose agents: "rex", or "herdr" as the way back until the move to Rex is complete
+local multiplexer = "rex"
+-- The script through which everything reaches the terminal multiplexer
+local term = "$HOME/.agents/scripts/term --in " .. multiplexer
+-- First line: the focused window; then one line per agent, with tabs between the fields
+local list = aerospace .. " list-windows --focused --format '%{window-id}|%{app-name}|%{window-title}' 2>/dev/null | head -1 | grep . || echo;"
+  .. term .. " agents 2>/dev/null | /opt/homebrew/bin/jq -r"
+  .. " '.[] | [.state, .pane, (.front // false | tostring), .session // \"\"] | join(\"\\t\")'"
+-- Is this the window that shows the agents (Rex: of this session)?
+local shows = {
+  rex = function(app, title, session) return app == "Rex" and title:sub(-#session - 3) == " - " .. session end,
+  herdr = function(app, title) return app == "Ghostty" and title:match("^herdr") ~= nil end,
+}
 -- Agents stay "done" until they are focused, also for days: only new ones count, this long
 local fresh_time = 30 * 60
 
@@ -25,19 +35,22 @@ local segments = segment.tail({
 local robot, cells = segments[1], { table.unpack(segments, 2) }
 local before = {}   -- pane -> status at the last poll
 local finished = {} -- pane -> time it became done
-local shown = {}    -- state -> its panes
+local seen = {}     -- panes looked at since then. herdr calls them idle by itself, Rex does not
+local shown = {}    -- state -> its agents { pane, session }
 
 local function show(out)
   local panes, now = { blocked = {}, done = {}, working = {} }, {}
-  for status, pane in tostring(out):gmatch("(%S+) (%S+)") do
+  local app, title = tostring(out):match("^%d+|([^|\n]*)|([^\n]*)")
+  for status, pane, front, session in tostring(out):gmatch("(%l+)\t(%S+)\t(%l+)\t([^\n]*)") do
     now[pane] = status
     if status ~= "done" then
-      finished[pane] = nil
+      finished[pane], seen[pane] = nil, nil
     elseif before[pane] and before[pane] ~= "done" then
       finished[pane] = os.time()
     end
-    if panes[status] and (status ~= "done" or os.time() - (finished[pane] or 0) < fresh_time) then
-      table.insert(panes[status], pane)
+    if status == "done" and front == "true" and app and shows[multiplexer](app, title, session) then seen[pane] = true end
+    if panes[status] and (status ~= "done" or not seen[pane] and os.time() - (finished[pane] or 0) < fresh_time) then
+      table.insert(panes[status], { pane = pane, session = session })
     end
   end
   before, shown = now, panes
@@ -56,10 +69,17 @@ for i, state in ipairs(states) do
   cells[i].item:subscribe("mouse.clicked", function()
     local panes = shown[state] or {}
     if #panes == 0 then return end
-    local pane = panes[clicks % #panes + 1]
+    local agent = panes[clicks % #panes + 1]
     clicks = clicks + 1
-    sbar.exec(term .. " focus " .. pane .. " >/dev/null; id=$(" .. aerospace
-      .. " list-windows --all --format '%{window-id}|%{app-name}|%{window-title}' | sed -n 's/|Ghostty|herdr.*//p' | head -1);"
-      .. " [ -n \"$id\" ] && " .. aerospace .. " focus --window-id \"$id\"")
+    -- The pause: Rex needs a moment to show the session and change the window's title
+    sbar.exec(term .. " focus " .. agent.pane .. " >/dev/null; sleep 0.3; " .. aerospace
+      .. " list-windows --all --format '%{window-id}|%{app-name}|%{window-title}'", function(out)
+      for id, app, title in tostring(out):gmatch("(%d+)|([^|\n]*)|([^\n]*)") do
+        if shows[multiplexer](app, title, agent.session) then
+          sbar.exec(aerospace .. " focus --window-id " .. id)
+          return
+        end
+      end
+    end)
   end)
 end
