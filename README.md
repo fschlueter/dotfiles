@@ -100,7 +100,8 @@ The installers download prebuilt binaries, so what runs depends on the glibc of 
 | `.local/bin/dotsync` | `dotsync [push\|pull\|status]`: pushes or pulls `~/.dotfiles`, `~/.agents`, `~/.claude` (default `$DOTFILES_SYNC`: push on the laptop, pull elsewhere); after pulling changes it re-runs `install.sh` or `~/.agents/install-links` |
 | `.local/bin/brew-drift` | compares the installed packages with `brew/` and `macos/uv-tools.txt`, see [A new Mac](#a-new-mac) (macOS) |
 | `.local/bin/totp` | `totp ssh HOST`: answers DESY's OTP prompt (secret in `~/.ssh/mfa.desy.de`, needs `oathtool` and `expect`) |
-| `.local/bin/theme` | `theme [NAME]`, `theme --herdr NAME\|same`: selects the Ghostty theme for the terminal and for herdr panes; borders and sketchybar follow it, and on macOS the wallpaper (folder `~/Pictures/wallpapers/<first word of the theme>/`, if present) |
+| `.local/bin/theme` | `theme [NAME]`, `theme --sync` (the theme selected in Rex), `theme --herdr NAME\|same`: selects the Ghostty theme for the terminal and for herdr panes; borders and sketchybar follow it, and on macOS the wallpaper (folder `~/Pictures/wallpapers/<first word of the theme>/`, if present) |
+| `.local/bin/rex-theme` | `rex-theme DIR`: writes the theme selected in Rex as a Ghostty theme file; used by `theme --sync` (macOS) |
 | `.local/bin/wallpaper` | `wallpaper [FOLDER]` (macOS): shows or sets the image folder the desktop wallpaper cycles (folder added once in System Settings; rewrites WallpaperAgent's undocumented `Index.plist`) |
 | `.local/bin/wt-workspace` | opens (or refocuses) a worktree in its own herdr workspace; used by `wth` and as `wt switch -x wt-workspace` (`wt-herdr`: old name) |
 | `.local/bin/wt-workspace-close` | closes the workspace of a removed worktree; worktrunk's post-remove hook (`wt-herdr-close`: old name) |

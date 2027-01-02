@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Write the theme selected in the Rex terminal as a Ghostty theme file (macOS; used by `theme --sync`).
+
+Usage: rex-theme DIR    write or update DIR/<theme name>, then print the name
+Reads Rex's preferences and the themes.json in its app bundle (both undocumented; checked with Rex 1.0.2).
+Rex saves a new selection to its preferences with a delay of about 2 s.
+In an existing file only changed colors are replaced, so its comments stay.
+"""
+import io
+import json
+import pathlib
+import plistlib
+import re
+import subprocess
+import sys
+
+BUILT_IN = pathlib.Path(
+    "/Applications/Rex.app/Contents/Resources/SuperUI_SuperDesignTokens.bundle/Contents/Resources/themes.json"
+)
+KEYS = {
+    "background": "background",
+    "foreground": "foreground",
+    "cursor": "cursor-color",
+    "cursorText": "cursor-text",
+    "selectionBackground": "selection-background",
+    "selectionForeground": "selection-foreground",
+}
+# linear Display P3 -> linear sRGB
+P3_TO_SRGB = (
+    (1.2249402, -0.2249402, 0.0),
+    (-0.0420570, 1.0420570, 0.0),
+    (-0.0196376, -0.0786361, 1.0982736),
+)
+
+
+def to_hex(color):
+    """#rrggbb of a Rex color: a hex string (built-in themes) or components in sRGB or Display P3 (custom ones)."""
+    if isinstance(color, str):
+        return color.lower()
+    rgb = [color["red"], color["green"], color["blue"]]
+    if color["colorSpace"] == "display-p3":
+        linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+        rgb = [sum(m * c for m, c in zip(row, linear)) for row in P3_TO_SRGB]
+        rgb = [12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055 for c in rgb]
+    elif color["colorSpace"] != "srgb":
+        raise ValueError(f"unknown color space {color['colorSpace']}")
+    return "#" + "".join(f"{round(255 * min(max(c, 0), 1)):02x}" for c in rgb)
+
+
+def ghostty_colors(palette):
+    """Ghostty settings ("palette 0", "background", ...) -> #rrggbb"""
+    if len(palette["ansi"]) != 16:
+        raise ValueError("theme without 16 ANSI colors")
+    colors = {f"palette {i}": to_hex(c) for i, c in enumerate(palette["ansi"])}
+    colors.update({ours: to_hex(palette[rex]) for rex, ours in KEYS.items() if palette.get(rex)})
+    return colors
+
+
+def preferences():
+    xml = subprocess.run(["defaults", "export", "com.superlogical.rex", "-"], capture_output=True, check=True).stdout
+    return plistlib.load(io.BytesIO(xml))
+
+
+def is_dark(prefs):
+    mode = prefs.get("Workspace.appearance")
+    if mode in ("dark", "light"):
+        return mode == "dark"
+    style = subprocess.run(["defaults", "read", "-g", "AppleInterfaceStyle"], capture_output=True, text=True).stdout
+    return style.strip() == "Dark"
+
+
+def selected(prefs):
+    """Name and colors of the theme Rex shows now"""
+    key = "Workspace.darkThemeID" if is_dark(prefs) else "Workspace.lightThemeID"
+    theme_id = prefs.get(key)
+    if not theme_id:
+        raise ValueError(f"no theme selected in Rex ({key} is not set): pick one in its settings")
+    for theme in json.loads(prefs.get("Workspace.customThemes", b"[]")):
+        if theme["id"] == theme_id:
+            return theme["name"], ghostty_colors(theme["palette"])
+    for theme in json.loads(BUILT_IN.read_text()):
+        if theme["id"] == theme_id:
+            return theme["name"], ghostty_colors(theme["source"])
+    raise ValueError(f"Rex theme {theme_id} not found")
+
+
+def line(key, color):
+    return f"palette = {key.split()[1]} = {color}" if key.startswith("palette") else f"{key} = {color}"
+
+
+def update(text, colors):
+    """Theme file text with the given colors; lines that already have the right color stay as they are"""
+    left, lines = dict(colors), []
+    for old in text.splitlines():
+        m = re.match(r"(palette) *= *(\d+) *= *#?(\w+) *$|([\w-]+) *= *#?(\w+) *$", old)
+        key = m and (f"palette {m[2]}" if m[1] else m[4])
+        if key in colors:
+            left.pop(key, None)
+            if (m[3] or m[5]).lower() != colors[key][1:]:
+                old = line(key, colors[key])
+        lines.append(old)
+    return "\n".join(lines + [line(k, c) for k, c in left.items()]) + "\n"
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        print(__doc__.strip())
+        return 0 if sys.argv[1:] in (["-h"], ["--help"]) else 2
+    try:
+        name, colors = selected(preferences())
+        # the name becomes a file name and a `theme = NAME` line
+        if not name.strip() or name != name.strip() or name.startswith(".") or re.search(r"[/\x00-\x1f]", name):
+            raise ValueError(f"theme name {name!r} can't be used as a file name: rename it in Rex")
+        path = pathlib.Path(sys.argv[1]) / name
+        old = path.read_text() if path.exists() else None
+        new = update("# From the Rex theme of this name, written by `theme --sync`\n" if old is None else old, colors)
+        if new != old:
+            path.write_text(new)
+    except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"rex-theme: {error}", file=sys.stderr)
+        return 1
+    print(name)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

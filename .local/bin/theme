@@ -2,6 +2,7 @@
 # Select the Ghostty color theme that the terminal, herdr, borders and sketchybar follow (and, on macOS, the wallpaper).
 # Usage: theme                      show the current themes and the repo's own ones
 #        theme NAME                 terminal theme (Ghostty outside herdr; also herdr when it is "same")
+#        theme --sync               take over the theme selected in Rex, written to themes/ as a Ghostty theme (macOS)
 #        theme --herdr NAME|same    herdr pane theme ("same": follow the terminal theme)
 #        theme --name terminal|herdr   print the effective theme name (for scripts)
 #        theme --file terminal|herdr   print the effective theme file (for scripts)
@@ -89,6 +90,16 @@ check() {
     theme_file "$1" >/dev/null || { echo "No Ghostty theme named '$1'." >&2; exit 1; }
 }
 
+select_terminal() {
+    check "$1"
+    printf '# Written by the theme script (~/.local/bin/theme); gitignored.\ntheme = %s\n' "$1" >"$terminal_state"
+    apply
+    reload_bar
+    reload_ghostty
+    [[ $OSTYPE == darwin* ]] || echo "Reload Ghostty's config to see it."
+    echo "terminal: $1. herdr follows on its next attach if it is 'same'."
+}
+
 case "${1-}" in
     "")
         herdr_raw="$(cat "$herdr_state" 2>/dev/null || true)"
@@ -100,6 +111,10 @@ case "${1-}" in
         echo "(plus Ghostty's bundled ones: ghostty +list-themes)"
         ;;
     --apply) apply; reload_bar; reload_ghostty ;;
+    --sync)
+        name="$("$(dirname "$0")/rex-theme" "$dir/themes")"
+        select_terminal "$name"
+        ;;
     --name) name_of "${2-}" ;;
     --file) theme_file "$(name_of "${2-}")" ;;
     --herdr)
@@ -109,15 +124,9 @@ case "${1-}" in
         apply
         echo "herdr: $(herdr_name); applies the next time herdr attaches."
         ;;
-    -h | --help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+    -h | --help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
     -*) echo "unknown option '$1' (see theme --help)" >&2; exit 2 ;;
     *)
-        check "$1"
-        printf '# Written by the theme script (~/.local/bin/theme); gitignored.\ntheme = %s\n' "$1" >"$terminal_state"
-        apply
-        reload_bar
-        reload_ghostty
-        [[ $OSTYPE == darwin* ]] || echo "Reload Ghostty's config to see it."
-        echo "terminal: $1. herdr follows on its next attach if it is 'same'."
+        select_terminal "$1"
         ;;
 esac
