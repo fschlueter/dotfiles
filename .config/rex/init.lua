@@ -64,6 +64,17 @@ rex.action{
 }
 both("a", "pdf_annotate")
 
+-- cmd+a: focus Claude Code's band above the prompt (open questions), as in Ghostty; sends ctrl+x tab
+rex.action{
+  name = "focus_questions",
+  title = "Focus Claude Code Questions",
+  run = function()
+    rex.client.queue("pane.send_key", { key = "ctrl+x" })
+    rex.client.queue("pane.send_key", { key = "tab" })
+  end,
+}
+rex.bind("cmd+a", "focus_questions")
+
 -- Resizing takes several steps: sticky only
 rex.bind("sticky/left", "pane.resize", { direction = "left" })
 rex.bind("sticky/right", "pane.resize", { direction = "right" })
