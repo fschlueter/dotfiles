@@ -3,7 +3,7 @@
 -- Bind no sequence starting with ctrl+b (tmux on remote machines) or ctrl+s (Herdr):
 -- Rex would then catch the prefix instead of passing it to the program.
 
--- Direct keys. cmd+h needs macOS's "Hide Rex" moved to another key (App Shortcuts) to get here.
+-- Direct keys. macos/setup.sh hidekey takes cmd+h off macOS's "Hide Rex".
 rex.bind("cmd+h", "pane.focus", { direction = "left" })
 rex.bind("cmd+j", "pane.focus", { direction = "down" })
 rex.bind("cmd+k", "pane.focus", { direction = "up" }) -- Rex default: session picker
@@ -84,6 +84,27 @@ rex.action{
   end,
 }
 rex.bind("cmd+a", "focus_questions")
+
+-- cmd+y: yazi in a floating pane, in the focused pane's folder; q closes both
+rex.action{
+  name = "yazi_float",
+  title = "Yazi in Floating Pane",
+  run = function(ctx)
+    local proc = rex.block.call("com.superlogical.terminal", "process", {}) or {}
+    local _, err = rex.session.new_layer{
+      bounds = { 0.1, 0.1, 0.8, 0.8 },
+      focus = true,
+      layout = rex.layout.block{
+        flavor = "com.superlogical.terminal.shell",
+        label = "yazi",
+        -- interactive shell: y() and EDITOR come from the dotfiles
+        options = { command = { "/bin/zsh", "-ic", "y" }, shell = "none", cwd = (proc.foreground or {}).cwd },
+      },
+    }
+    if err ~= nil then error(err, 0) end
+  end,
+}
+rex.bind("cmd+y", "yazi_float") -- Rex default: Quick Look of the links on screen
 
 -- Resizing takes several steps: sticky only
 rex.bind("sticky/left", "pane.resize", { direction = "left" })
