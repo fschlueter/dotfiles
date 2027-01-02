@@ -4,7 +4,7 @@
 #   fonts     sketchybar-app-font (pinned) and the agent logos of herdr-radar, into ~/Library/Fonts
 #   sbarlua   SbarLua (sketchybar's Lua module), built from a pinned commit into ~/.local/share/sketchybar_lua
 #   launchd   my LaunchAgents: key remapping
-#   defaults  macOS settings: Dock, Finder, keyboard, trackpad, appearance (some need a new login)
+#   defaults  macOS settings: Dock, Finder, keyboard, trackpad, appearance (some need a new login); Rex settings
 #   hidekey   Cmd+H off in all installed apps, for vim motions in Rex; run again after installing an app
 #   yazi      yazi's plugins, and my own one, fit.yazi (private repo: needs the GitHub SSH key)
 #   herdr     herdr plugins (asks before each GitHub one) and agent integrations, git setup of the herdr-radar submodule
@@ -143,6 +143,21 @@ step_defaults() {
     run defaults write NSGlobalDomain AppleHighlightColor -string "1.000000 0.874510 0.701961 Orange"
     run defaults write NSGlobalDomain AppleActionOnDoubleClick -string Maximize
     run defaults write com.apple.WindowManager EnableTiledWindowMargins -bool false
+
+    # Rex, until init.lua can set these: the names are undocumented (Rex 1.0.2). The theme comes from `theme`, which
+    # needs remoteControl, as does .config/aerospace/rex-window.sh
+    run defaults write com.superlogical.rex Workspace.tabStyle -string vertical
+    run defaults write com.superlogical.rex Workspace.sidebarPosition -string left
+    run defaults write com.superlogical.rex Workspace.terminalCursorStyle -string underline
+    run defaults write com.superlogical.rex Workspace.cursorShadersEnabled -bool true
+    run defaults write com.superlogical.rex Workspace.cursorShader -string blazeNoTrail
+    run defaults write com.superlogical.rex Workspace.terminalCopyOnSelect -bool true
+    run defaults write com.superlogical.rex Workspace.showsActivePaneBorder -bool true
+    run defaults write com.superlogical.rex Workspace.lastTabCloseBehavior -string closeSession
+    run defaults write com.superlogical.rex Workspace.appIcon -string shell
+    run defaults write com.superlogical.rex Workspace.appIconVisibility -string dockOnly
+    run defaults write com.superlogical.rex rex.client.remoteControl -bool true
+    if pgrep -xq Rex; then todo "Rex is running: quit it and run macos/setup.sh defaults again, or it may keep its old settings"; fi
 
     # Shortcuts off: Spotlight's Cmd+Space (64) and Cmd+Option+Space (65), for Raycast; Ctrl+Space (60: previous input
     # source, 163), for completion in nvim
