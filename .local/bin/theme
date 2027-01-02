@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Select the Ghostty color theme that the terminal, herdr, borders and sketchybar follow (and, on macOS, the wallpaper).
 # Usage: theme                      show the current themes and the repo's own ones
-#        theme NAME                 terminal theme (Ghostty outside herdr; also herdr when it is "same")
+#        theme NAME                 terminal theme (Ghostty outside herdr and Rex; also herdr when it is "same")
 #        theme --sync               take over the theme selected in Rex, written to themes/ as a Ghostty theme (macOS)
 #        theme --herdr NAME|same    herdr pane theme ("same": follow the terminal theme)
 #        theme --name terminal|herdr   print the effective theme name (for scripts)
@@ -128,5 +128,6 @@ case "${1-}" in
     -*) echo "unknown option '$1' (see theme --help)" >&2; exit 2 ;;
     *)
         select_terminal "$1"
+        [[ $OSTYPE != darwin* ]] || "$(dirname "$0")/rex-theme" --select "$(theme_file "$1")" || true
         ;;
 esac
