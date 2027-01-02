@@ -5,6 +5,7 @@
 #   sbarlua   SbarLua (sketchybar's Lua module), built from a pinned commit into ~/.local/share/sketchybar_lua
 #   launchd   my LaunchAgents: key remapping
 #   defaults  macOS settings: Dock, Finder, keyboard, trackpad, appearance (some need a new login)
+#   hidekey   Cmd+H off in all installed apps, for vim motions in Rex; run again after installing an app
 #   yazi      yazi's plugins, and my own one, fit.yazi (private repo: needs the GitHub SSH key)
 #   herdr     herdr plugins (asks before each GitHub one) and agent integrations, git setup of the herdr-radar submodule
 #   tools     uv tools (uv-tools.txt)
@@ -21,7 +22,7 @@ export PATH="$HOME/.local/bin:$BREW_PREFIX/bin:$PATH"
 APP_FONT_VERSION=3.0.20  # must match .config/sketchybar/helpers/app_icons.lua
 APP_FONT_SHA=eee36e18f8d650d5677ed18a74bd97a94c3c075fa2073603a9187f8482400d77
 SBARLUA_COMMIT=dba9cc421b868c918d5c23c408544a28aadf2f2f
-ALL_STEPS="fonts sbarlua launchd defaults yazi herdr tools envs"
+ALL_STEPS="fonts sbarlua launchd defaults hidekey yazi herdr tools envs"
 
 dry=0
 steps=()
@@ -153,6 +154,25 @@ step_defaults() {
 
     run killall Dock Finder || true
     echo "defaults: log out and in once for the keyboard, trackpad and appearance settings"
+}
+
+# macOS has no switch for Cmd+H: its menu item ("Hide <app>", so one entry per app) moves to Ctrl+Opt+Cmd+H.
+# In the global domain, as macOS protects the preferences of sandboxed apps like Safari and Mail.
+step_hidekey() {
+    local app name n=0 args=()
+    for app in /Applications/*.app /Applications/Utilities/*.app "$HOME/Applications"/*.app \
+        /System/Applications/*.app /System/Applications/Utilities/*.app /System/Library/CoreServices/Finder.app \
+        /System/Library/CoreServices/Applications/*.app /System/Cryptexes/App/System/Applications/Safari.app; do
+        if [[ ! -f $app/Contents/Info.plist ]]; then continue; fi
+        n=$((n + 1))
+        name="$(basename "$app" .app)"
+        args+=("Hide $name" "@~^h")
+        # the menu usually shows the bundle name, which can differ from the file name
+        app="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$app/Contents/Info.plist" 2>/dev/null || true)"
+        if [[ -n $app && $app != "$name" ]]; then args+=("Hide $app" "@~^h"); fi
+    done
+    run defaults write NSGlobalDomain NSUserKeyEquivalents -dict-add "${args[@]}"
+    echo "hidekey: $n apps; restart running apps to apply it"
 }
 
 step_yazi() {

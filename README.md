@@ -147,7 +147,7 @@ If a real file already exists at a link location (e.g. `~/.zshrc` or `~/.bashrc`
 | `brew/Brewfile.work`, `brew/Brewfile.apps` | physics and development, apps (only with `--mac`) |
 | `brew/Brewfile.latex` | optional; no option installs it |
 | `brew/dropped.txt` | left out on purpose; `brew-drift` does not report these |
-| `macos/setup.sh` | steps `fonts`, `sbarlua`, `launchd`, `defaults`, `yazi`, `herdr`, `tools` and `envs`; run single ones with `macos/setup.sh STEP`, `-n` only prints |
+| `macos/setup.sh` | steps `fonts`, `sbarlua`, `launchd`, `defaults`, `hidekey`, `yazi`, `herdr`, `tools` and `envs`; run single ones with `macos/setup.sh STEP`, `-n` only prints |
 | `macos/launchd/`, `macos/envs/`, `macos/uv-tools.txt` | LaunchAgents, package lists of the Python envs, uv tools |
 
 `brew-drift` compares the laptop with these lists. After installing something worth keeping, add it to a Brewfile.

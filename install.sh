@@ -191,7 +191,7 @@ fi
 if [[ -n "$mac" ]]; then
     failed=()
     files=(base)
-    steps=(fonts sbarlua launchd defaults yazi herdr)
+    steps=(fonts sbarlua launchd defaults hidekey yazi herdr)
     if [[ "$mac" == full ]]; then
         files=(base work apps)
         steps+=(tools envs)
