@@ -12,6 +12,8 @@
 # Wallpaper (macOS): new images in the terminal theme's colors, drawn into ~/Pictures/wallpapers/current by
 #        `theme-wallpaper`; log: ~/.cache/theme-wallpaper.log
 set -euo pipefail
+# sketchybar's popup runs this with a minimal PATH; sketchybar and rex are in Homebrew's
+[[ $OSTYPE != darwin* ]] || export PATH="$PATH:/opt/homebrew/bin"
 
 dir="$HOME/.config/ghostty"
 terminal_state="$dir/theme.ghostty"
@@ -56,9 +58,9 @@ name_of() {
 
 # macOS: draws new wallpapers in the colors of the terminal theme if they changed, in the background (about 2 s)
 new_wallpapers() {
-    local log="$HOME/.cache/theme-wallpaper.log"
     [[ $OSTYPE == darwin* ]] || return 0
-    nohup "$(dirname "$0")/theme-wallpaper" "$(theme_file "$(terminal_name)")" >"$log" 2>&1 </dev/null &
+    nohup "$(dirname "$0")/theme-wallpaper" "$(theme_file "$(terminal_name)")" \
+        >"$HOME/.cache/theme-wallpaper.log" 2>&1 </dev/null &
 }
 
 # Effects outside the state files: window borders use the herdr theme, the wallpaper the terminal theme
@@ -67,13 +69,13 @@ apply() {
     if [[ -x "$HOME/.config/borders/bordersrc" ]] && pgrep -x borders >/dev/null; then
         "$HOME/.config/borders/bordersrc" >/dev/null 2>&1 || true
     fi
-    new_wallpapers || true
+    new_wallpapers
 }
 
-# sketchybar follows the terminal theme and reads its colors at load. Its popup runs this with a minimal PATH.
+# sketchybar follows the terminal theme and reads its colors at load.
 reload_bar() {
     [[ $OSTYPE == darwin* ]] || return 0
-    PATH="/opt/homebrew/bin:$PATH" sketchybar --reload >/dev/null 2>&1 || true
+    sketchybar --reload >/dev/null 2>&1 || true
 }
 
 # Ghostty (1.2 or newer) reloads its config on SIGUSR2; -a: also when it is an ancestor of this script
@@ -120,7 +122,7 @@ case "${1-}" in
         apply
         echo "herdr: $(herdr_name); applies the next time herdr attaches."
         ;;
-    -h | --help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+    -h | --help) sed -n '2,/^set /{s/^# \{0,1\}//p;}' "$0" ;;
     -*) echo "unknown option '$1' (see theme --help)" >&2; exit 2 ;;
     *)
         select_terminal "$1"

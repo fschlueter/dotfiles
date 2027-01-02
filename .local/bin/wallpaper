@@ -52,17 +52,16 @@ def main():
         print(f"wallpaper: not a folder: {folder}", file=sys.stderr)
         return 1
     url = folder.as_uri() + "/"
-    if all(conf["url"]["relative"] == url for _, conf in choices):
-        if reload:
-            subprocess.run(["killall", "WallpaperAgent"], check=False)
+    if any(conf["url"]["relative"] != url for _, conf in choices):
+        for choice, conf in choices:
+            conf["url"] = {"relative": url}
+            choice["Configuration"] = plistlib.dumps(conf, fmt=plistlib.FMT_BINARY)
+        tmp = STORE.with_suffix(".plist.tmp")
+        with open(tmp, "wb") as f:
+            plistlib.dump(store, f, fmt=plistlib.FMT_BINARY)
+        tmp.replace(STORE)
+    elif not reload:
         return 0
-    for choice, conf in choices:
-        conf["url"] = {"relative": url}
-        choice["Configuration"] = plistlib.dumps(conf, fmt=plistlib.FMT_BINARY)
-    tmp = STORE.with_suffix(".plist.tmp")
-    with open(tmp, "wb") as f:
-        plistlib.dump(store, f, fmt=plistlib.FMT_BINARY)
-    tmp.replace(STORE)
     subprocess.run(["killall", "WallpaperAgent"], check=False)
     return 0
 

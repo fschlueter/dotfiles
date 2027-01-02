@@ -20,10 +20,11 @@ echo "$checksum" >"$state/wanted"
 
 new="$(mktemp -d "$state/new.XXXXXX")"
 trap 'rm -rf "$new"' EXIT
-# random seed, so new file names: macOS caches images by path
-"$python" "$generator" --theme "$theme" --source all --out "$new" >/dev/null
 # Matrix rain only for Matrix
-[[ "$(basename "$theme")" == Matrix* ]] || rm -f "$new"/*/glyphs-*.png
+style=scenes
+[[ "$(basename "$theme")" != Matrix* ]] || style=all
+# random seed, so new file names: macOS caches images by path
+"$python" "$generator" --theme "$theme" --style "$style" --source all --out "$new" >/dev/null
 
 # another theme was selected meanwhile: leave it to that run
 [[ "$(cat "$state/wanted")" == "$checksum" ]] || exit 0
@@ -31,7 +32,7 @@ trap 'rm -rf "$new"' EXIT
 if [[ -f $state/images ]]; then
     while read -r name; do rm -f "$folder/$name"; done <"$state/images"
 fi
-for image in "$new"/*/*.png; do basename "$image"; done >"$state/images"
+ls "$new"/* >"$state/images"
 mv "$new"/*/*.png "$folder/"
 "$(dirname "$0")/wallpaper" --reload "$folder"
 echo "$checksum" >"$state/drawn"
