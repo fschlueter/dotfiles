@@ -40,6 +40,8 @@ both("o", "client.tab.close_others")
 both("w", "client.tab.move_to_new_window")
 
 -- Panes
+both("v", "pane.split.right") -- v and -: as in Herdr
+both("-", "pane.split.down")
 both("]", "pane.focus_next")
 both("[", "pane.focus_previous")
 both("e", "pane.rename")
