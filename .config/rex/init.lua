@@ -115,11 +115,27 @@ rex.action{
 rex.bind("cmd+y", "yazi_float") -- Rex default: Quick Look of the links on screen
 
 -- cmd+r: reviewr beside the focused agent, in its folder: read the diff, comment on lines (c), copy
--- the comments for the agent (y); q closes it. Outside herdr it cannot send or show the last turn.
+-- the comments for the agent (y); cmd+r again or q closes it, asking first if there are unsent comments. Outside herdr it cannot send or show the last turn.
 rex.action{
   name = "reviewr",
   title = "Review Diff Beside Agent",
   run = function(ctx)
+    for _, window in ipairs(rex.session.view().windows or {}) do
+      local here, open = false, nil
+      for _, layer in ipairs(window.layers or {}) do
+        for _, block in ipairs(layer.blocks or {}) do
+          here = here or block.block_id == ctx.block_id
+          if block.label == "reviewr" then open = block.block_id end
+        end
+      end
+      if here and open then
+        -- q rather than closing the pane: reviewr then asks about comments; focused so that the question is seen
+        rex.session.focus_block{ block_id = open }
+        rex.call("com.superlogical.terminal.write",
+          { session_id = ctx.session_id, block_id = open, args = { data = "q" } })
+        return
+      end
+    end
     local proc = rex.block.call("com.superlogical.terminal", "process", {}) or {}
     local _, err = rex.session.new_split{
       anchor_id = ctx.block_id,
