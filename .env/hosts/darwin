@@ -12,6 +12,8 @@ alias kinit-desy="kinit --keychain --lifetime=25h --renewable fschluet@IFH.DE"
 # put time token in clipboard
 alias mfa='cat ~/.ssh/mfa.desy.de| oathtool - --totp -b -d 6 -s 30 | pbcopy'
 
+alias annotate="~/cowork/presentations/tools/pdf-annotate"  # notes on a Typst deck or PDF for an agent; hides gd's annotate
+
 alias imgcat="/Users/felix/software/imgcat"
 
 alias ssh_greenland="/Users/felix/software/python/start-greenland-session.py"
