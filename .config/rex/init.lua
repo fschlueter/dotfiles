@@ -114,6 +114,33 @@ rex.action{
 }
 rex.bind("cmd+y", "yazi_float") -- Rex default: Quick Look of the links on screen
 
+-- cmd+r: reviewr beside the focused agent, in its folder: read the diff, comment on lines (c), copy
+-- the comments for the agent (y); q closes it. ~/.local/bin/reviewr is the binary of
+-- https://github.com/persiyanov/herdr-reviewr; outside herdr it cannot send or show the last turn.
+rex.action{
+  name = "reviewr",
+  title = "Review Diff Beside Agent",
+  run = function(ctx)
+    local proc = rex.block.call("com.superlogical.terminal", "process", {}) or {}
+    local _, err = rex.session.new_split{
+      anchor_id = ctx.block_id,
+      direction = "horizontal",
+      side = "after",
+      focus = true,
+      layout = rex.layout.block{
+        flavor = "com.superlogical.terminal.shell",
+        label = "reviewr",
+        options = {
+          command = { os.getenv("HOME") .. "/.local/bin/reviewr" },
+          cwd = (proc.foreground or {}).cwd,
+        },
+      },
+    }
+    if err ~= nil then error(err, 0) end
+  end,
+}
+rex.bind("cmd+r", "reviewr") -- Rex default: refresh sessions
+
 -- Resizing takes several steps: sticky only
 rex.bind("sticky/left", "pane.resize", { direction = "left" })
 rex.bind("sticky/right", "pane.resize", { direction = "right" })
