@@ -96,6 +96,7 @@ The installers download prebuilt binaries, so what runs depends on the glibc of 
 | `.config/ghostty/` | [Ghostty](https://ghostty.org) terminal config |
 | `.config/kitty/` | [kitty](https://sw.kovidgoyal.net/kitty/) config, used for the floating yazi window (macOS) |
 | `.config/rex/` | [Rex](https://www.superlogical.com/rex) terminal key bindings (`init.lua`); reload with `rex config reload` |
+| `.config/slk/` | [slk](https://github.com/gammons/slk) (Slack in the terminal): `config.toml` (slk writes its own changes, e.g. pane widths, into it) and `themes/terminal.toml` (ANSI slots, so it follows the `theme` selection); logins are in `~/.local/share/slk` |
 | `.config/ohmyposh/` | oh-my-posh config (`omp.toml`; ANSI colors, so it follows the `theme` selection) |
 | `.config/herdr/` | [herdr](https://herdr.dev) config (`config.toml`) and my own plugins (`plugins/sticky-nav`: navigation keys without the prefix until Esc; `plugins/tab-count`: tab count in the sidebar; `plugins/herdr-radar`: agent sidebar, [my fork](#herdr-radar) as a submodule); `~/.config/herdr/` also holds herdr runtime state, so only the files and plugin folders are linked (`install.sh` pre-creates the folders) |
 | `.config/worktrunk/` | worktrunk user config: worktrees in `~/cowork/<repo>/<branch>`, NuRadioMC hooks (antenna-model symlink, C++ ray tracer build); `~/.config/worktrunk/` also holds approvals, so only the file is linked |

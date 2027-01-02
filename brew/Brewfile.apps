@@ -4,6 +4,7 @@ cask "claude"
 cask "visual-studio-code"
 cask "obsidian"
 cask "slack"
+cask "gammons/tap/slk", trusted: true   # Slack in the terminal
 cask "zoom"
 cask "google-chrome"
 cask "skim"               # PDF viewer

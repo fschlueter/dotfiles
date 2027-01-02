@@ -1,0 +1,30 @@
+# Colors from the terminal's palette (Ghostty/Rex theme, see AGENTS.md, Themes): slot numbers only, no hex, so a
+# running slk follows `theme NAME`. What each slot is used for: .config/ghostty/themes/Matrix Contrast.
+# Made for `transparent_background = true` (config.toml): panes then have the terminal's own background, and slot 0
+# only fills what is raised on it (composer, selected message, dialogs). slk has no "default text" color, so text is
+# slot 7: for dark themes only.
+name = "Terminal"
+
+[colors]
+primary      = "4"  # focused border, mode label, active workspace: slk puts white on it, too faint on slot 5
+accent       = "2"  # insert mode, online, selected row's bar
+warning      = "3"
+error        = "1"
+background   = "0"
+surface      = "0"
+surface_dark = "0"
+text         = "7"  # not 15: the duller one in Catppuccin Frappe
+text_muted   = "8"
+border       = "8"
+
+username             = "5"
+selection_background = "7"  # selected text
+selection_foreground = "0"
+mention_badge_bg     = "3"
+mention_badge_fg     = "0"
+
+# Set, as slk would otherwise mix them from the standard ANSI colors instead of the palette's
+selection_bg_focused   = "0"
+selection_bg_unfocused = "0"
+compose_insert_bg      = "0"
+mention_highlight_bg   = "0"
