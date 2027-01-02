@@ -11,6 +11,7 @@ rex.bind("cmd+l", "pane.focus", { direction = "right" })
 rex.bind("cmd+f", "session.switch") -- Rex default: find
 rex.bind("shift+cmd+f", "client.find.open")
 rex.bind("cmd+p", "client.palette.toggle") -- Rex default: go to anything
+rex.bind("shift+cmd+t", "client.tab.rename") -- Rex default: reopen the last closed pane
 
 -- Prefix: cmd+s for one command, shift+cmd+s stays on until esc.
 -- Key modes rather than key sequences, so that both share the bindings below.
