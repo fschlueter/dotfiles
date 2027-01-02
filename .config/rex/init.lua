@@ -13,10 +13,8 @@ rex.bind("shift+cmd+j", "client.tab.next")
 rex.bind("shift+cmd+k", "client.tab.previous")
 rex.bind("shift+cmd+l", "session.next")
 rex.bind("shift+cmd+h", "session.previous")
-rex.bind("cmd+f", "pane.go_to") -- go to anything; Rex default: find
 rex.bind("shift+cmd+s", "session.switch") -- Rex default: toggle the toolbar layout
 rex.bind("shift+cmd+f", "client.find.open")
-rex.bind("cmd+p", "client.palette.toggle") -- Rex default: go to anything (here cmd+f)
 rex.bind("cmd+o", "pane.new_floating")
 rex.bind("shift+cmd+t", "client.tab.rename") -- Rex default: reopen the last closed pane
 
