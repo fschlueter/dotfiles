@@ -87,6 +87,9 @@ source ~/.env/tools/eza
 # agent multiplexer (`herdr`) + completion
 source ~/.env/tools/herdr
 
+# diff review (`reviewr`)
+source ~/.env/tools/reviewr
+
 # git worktree manager (`wt`, `wth` opens a worktree in herdr)
 source ~/.env/tools/wt
 

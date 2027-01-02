@@ -1,0 +1,55 @@
+# shellcheck shell=bash
+# Diff review in a terminal pane: comment on lines, copy the comments for the agent (Rex: cmd+r).
+# The release binary of https://github.com/persiyanov/herdr-reviewr, without herdr; installed on first use into
+# ~/.local/bin (macOS and Linux, no sudo).
+# Version and checksums are fixed here, so only a release I looked at gets installed. To update: check the new
+# release (gh attestation verify <archive> --repo persiyanov/herdr-reviewr), change both, run dot_install_reviewr.
+
+function dot_install_reviewr() {
+	local version=0.52.2 target expected actual tmp ret
+	case "$OSTYPE-$(uname -m)" in
+		darwin*-arm64)
+			target=aarch64-apple-darwin
+			expected=8d759abeb0757fa472e34f915445c1f239569890673772eb8650a7a963a6373c ;;
+		darwin*-x86_64)
+			target=x86_64-apple-darwin
+			expected=2aeec78c6139315237bfb1b3b2b08ffeb8887562c29f94873b7d047f8501bdf8 ;;
+		linux*-aarch64 | linux*-arm64)
+			target=aarch64-unknown-linux-musl
+			expected=d1f9f51dec1736883b166c2973b8bdd3b8ad64dca20cf681d6f0c79c889e4944 ;;
+		linux*-x86_64)
+			target=x86_64-unknown-linux-musl
+			expected=6b5d868b3a3de6130b97dc767f7a56255782c69259d3204fb56828090991c2d3 ;;
+		*) echo "No prebuilt reviewr for $OSTYPE $(uname -m)." >&2; return 1 ;;
+	esac
+
+	echo "Installing reviewr $version ..."
+	tmp="$(mktemp -d "${TMPDIR:-/tmp}/reviewr.XXXXXX")" || return
+	curl -fsSL --connect-timeout 10 -o "$tmp/reviewr.tar.gz" \
+		"https://github.com/persiyanov/herdr-reviewr/releases/download/v$version/herdr-reviewr-$target.tar.gz"
+	ret=$?
+	if ((ret == 0)); then
+		if dot_have sha256sum; then
+			actual="$(sha256sum "$tmp/reviewr.tar.gz")"
+		else
+			actual="$(shasum -a 256 "$tmp/reviewr.tar.gz")"
+		fi
+		if [[ "${actual%% *}" == "$expected" ]]; then
+			tar -xzf "$tmp/reviewr.tar.gz" -C "$tmp" \
+				&& mkdir -p "$HOME/.local/bin" \
+				&& install -m 755 "$tmp/herdr-reviewr" "$HOME/.local/bin/reviewr"
+			ret=$?
+		else
+			echo "reviewr: wrong checksum, not installed." >&2
+			ret=1
+		fi
+	fi
+	rm -rf "$tmp"
+	return $ret
+}
+
+# Reviews the repo of the current folder (or of the one given)
+function reviewr() {
+	dot_have reviewr || dot_install_reviewr || return
+	command reviewr "$@"
+}

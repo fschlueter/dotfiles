@@ -115,8 +115,7 @@ rex.action{
 rex.bind("cmd+y", "yazi_float") -- Rex default: Quick Look of the links on screen
 
 -- cmd+r: reviewr beside the focused agent, in its folder: read the diff, comment on lines (c), copy
--- the comments for the agent (y); q closes it. ~/.local/bin/reviewr is the binary of
--- https://github.com/persiyanov/herdr-reviewr; outside herdr it cannot send or show the last turn.
+-- the comments for the agent (y); q closes it. Outside herdr it cannot send or show the last turn.
 rex.action{
   name = "reviewr",
   title = "Review Diff Beside Agent",
@@ -130,10 +129,8 @@ rex.action{
       layout = rex.layout.block{
         flavor = "com.superlogical.terminal.shell",
         label = "reviewr",
-        options = {
-          command = { os.getenv("HOME") .. "/.local/bin/reviewr" },
-          cwd = (proc.foreground or {}).cwd,
-        },
+        -- interactive shell: reviewr() in .env/tools/reviewr installs the program if missing
+        options = { command = { "/bin/zsh", "-ic", "reviewr" }, shell = "none", cwd = (proc.foreground or {}).cwd },
       },
     }
     if err ~= nil then error(err, 0) end
