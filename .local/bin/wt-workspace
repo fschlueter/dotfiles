@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Open the git worktree at $1 (default: $PWD) in the terminal, labelled $2 (default: the worktree's folder name), and
-# focus it (not with --no-focus, given first). In Rex: a tab in the project's session (named like the main checkout's
-# folder, created if missing); in herdr: a workspace of its own. One that already has it open is reused (and relabelled).
-# Prints JSON: .result.already_open, .result.root_pane.pane_id. From worktrunk: `wt switch <branch> --no-cd -x wt-workspace`
+# focus it (not with --no-focus, given first). In Rex: a tab in the project's session (the main checkout's folder name
+# in capitals, created if missing); in herdr: a workspace of its own. One that already has it open is reused (and
+# relabelled). Prints JSON: .result.already_open, .result.root_pane.pane_id. From worktrunk: `wt switch <branch> --no-cd -x wt-workspace`
 # (shell: `wth <branch>`); without focus: `wt switch <branch> --no-cd -x wt-workspace -- --no-focus`.
 set -euo pipefail
 
@@ -20,7 +20,7 @@ fi
 
 term="$HOME/.agents/scripts/term"
 project="${repo##*/}"
-project="${project#.}"
+project="$(tr '[:lower:]' '[:upper:]' <<< "${project#.}")"  # capitals stand out from the tabs in Rex's sidebar
 # Rex does not know which tab belongs to a worktree: remembered here, one file per worktree (wt-workspace-close reads it)
 state="$HOME/.cache/wt-workspace/${path//\//%}"
 tab="$(cat "$state" 2> /dev/null || true)"
@@ -30,7 +30,7 @@ if [[ -n $pane ]]; then
     "$term" rename "$tab" "$label"
 else
     open=false
-    session="$(rex ls --json | jq -r --arg p "$project" 'first(.sessions[] | select(.label == $p) | .session_id) // empty')"
+    session="$(rex ls --json | jq -r --arg p "$project" 'first(.sessions[] | select((.label // "" | ascii_upcase) == $p) | .session_id) // empty')"
     if [[ -n $session ]]; then
         made="$(rex window new "$label" -s "$session" -c "$path" --focus=false --json)"
     else
