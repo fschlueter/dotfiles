@@ -3,6 +3,15 @@
 -- Bind no sequence starting with ctrl+b (tmux on remote machines) or ctrl+s (Herdr):
 -- Rex would then catch the prefix instead of passing it to the program.
 
+-- Direct keys. cmd+h needs macOS's "Hide Rex" moved to another key (App Shortcuts) to get here.
+rex.bind("cmd+h", "pane.focus", { direction = "left" })
+rex.bind("cmd+j", "pane.focus", { direction = "down" })
+rex.bind("cmd+k", "pane.focus", { direction = "up" }) -- Rex default: session picker
+rex.bind("cmd+l", "pane.focus", { direction = "right" })
+rex.bind("cmd+f", "session.switch") -- Rex default: find
+rex.bind("shift+cmd+f", "client.find.open")
+rex.bind("cmd+p", "client.palette.toggle") -- Rex default: go to anything
+
 -- Prefix: cmd+s for one command, shift+cmd+s stays on until esc.
 -- Key modes rather than key sequences, so that both share the bindings below.
 -- exclusive: other keys are ignored meanwhile, not typed into the terminal.
