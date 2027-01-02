@@ -65,7 +65,7 @@ rex.action{
         flavor = "com.superlogical.terminal.shell",
         label = "annotate",
         options = {
-          command = { os.getenv("HOME") .. "/.agents/scripts/pdf-annotate", "--target", ctx.block_id },
+          command = { os.getenv("HOME") .. "/cowork/presentations/tools/pdf-annotate", "--target", ctx.block_id },
         },
       },
     }
