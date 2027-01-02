@@ -15,3 +15,4 @@
 ^/\.shellcheckrc
 ^/\.luarc\.json
 ^/\.npmrc
+^/\.ruff_cache
